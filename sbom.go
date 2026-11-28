@@ -38,71 +38,101 @@ type sbomResult struct {
 	Changes     []sbomChange `json:"changes"`
 }
 
+type bomDocument struct {
+	XMLName     xml.Name       `json:"-"`
+	Format      string         `json:"bomFormat"`
+	SpecVersion string         `json:"specVersion" xml:"-"`
+	Components  []bomComponent `json:"components" xml:"components>component"`
+}
+
 func readBOM(path string) (map[string]bomComponent, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
 	}
-	var doc struct {
-		XMLName     xml.Name       `json:"-"`
-		Format      string         `json:"bomFormat"`
-		SpecVersion string         `json:"specVersion" xml:"-"`
-		Components  []bomComponent `json:"components" xml:"components>component"`
-	}
-	data = bytes.TrimSpace(data)
-	if len(data) > 0 && data[0] == '<' {
-		if err := xml.Unmarshal(data, &doc); err != nil {
-			return nil, fmt.Errorf("%s: decode CycloneDX XML: %w", path, err)
-		}
-		if doc.XMLName.Local != "bom" || !strings.HasPrefix(doc.XMLName.Space, "http://cyclonedx.org/schema/bom/1.") {
-			return nil, fmt.Errorf("%s: expected a CycloneDX XML BOM", path)
-		}
-	} else {
-		if err := json.Unmarshal(data, &doc); err != nil {
-			return nil, fmt.Errorf("%s: decode CycloneDX JSON: %w", path, err)
-		}
-		if doc.Format != "CycloneDX" || doc.SpecVersion == "" {
-			return nil, fmt.Errorf("%s: expected bomFormat CycloneDX and specVersion", path)
-		}
+	doc, err := decodeBOM(data)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
 	}
 	components := make(map[string]bomComponent)
-	var collect func([]bomComponent) error
-	collect = func(items []bomComponent) error {
-		for _, c := range items {
-			if c.Name == "" {
-				return fmt.Errorf("%s: component name is required", path)
-			}
-			switch c.Scope {
-			case "", "required", "optional", "excluded":
-			default:
-				return fmt.Errorf("%s: invalid scope %q for %s", path, c.Scope, c.Name)
-			}
-			key := c.Type + ":" + c.Group + "/" + c.Name
-			if c.PURL != "" {
-				// Keep qualifiers and subpaths as part of identity, but ignore version.
-				purl, suffix := c.PURL, ""
-				if index := strings.IndexAny(purl, "?#"); index >= 0 {
-					purl, suffix = purl[:index], purl[index:]
-				}
-				if at := strings.LastIndex(purl, "@"); at > strings.LastIndex(purl, "/") {
-					purl = purl[:at]
-				}
-				key = purl + suffix
-			}
-			if _, exists := components[key]; exists {
-				return fmt.Errorf("%s: duplicate component identity %q", path, key)
-			}
-			components[key] = c
-			if err := collect(c.Components); err != nil {
-				return err
-			}
-		}
-		return nil
-	}
-	if err := collect(doc.Components); err != nil {
-		return nil, err
+	if err := collectComponents(doc.Components, components); err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
 	}
 	return components, nil
+}
+
+func decodeBOM(data []byte) (bomDocument, error) {
+	data = bytes.TrimSpace(data)
+	if len(data) > 0 && data[0] == '<' {
+		return decodeXMLBOM(data)
+	}
+	return decodeJSONBOM(data)
+}
+
+func decodeXMLBOM(data []byte) (bomDocument, error) {
+	var doc bomDocument
+	if err := xml.Unmarshal(data, &doc); err != nil {
+		return doc, fmt.Errorf("decode CycloneDX XML: %w", err)
+	}
+	if doc.XMLName.Local != "bom" || !strings.HasPrefix(doc.XMLName.Space, "http://cyclonedx.org/schema/bom/1.") {
+		return doc, fmt.Errorf("expected a CycloneDX XML BOM")
+	}
+	return doc, nil
+}
+
+func decodeJSONBOM(data []byte) (bomDocument, error) {
+	var doc bomDocument
+	if err := json.Unmarshal(data, &doc); err != nil {
+		return doc, fmt.Errorf("decode CycloneDX JSON: %w", err)
+	}
+	if doc.Format != "CycloneDX" || doc.SpecVersion == "" {
+		return doc, fmt.Errorf("expected bomFormat CycloneDX and specVersion")
+	}
+	return doc, nil
+}
+
+func collectComponents(items []bomComponent, components map[string]bomComponent) error {
+	for _, component := range items {
+		if err := validateComponent(component); err != nil {
+			return err
+		}
+		key := componentIdentity(component)
+		if _, exists := components[key]; exists {
+			return fmt.Errorf("duplicate component identity %q", key)
+		}
+		components[key] = component
+		if err := collectComponents(component.Components, components); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func validateComponent(component bomComponent) error {
+	if component.Name == "" {
+		return fmt.Errorf("component name is required")
+	}
+	switch component.Scope {
+	case "", "required", "optional", "excluded":
+		return nil
+	default:
+		return fmt.Errorf("invalid scope %q for %s", component.Scope, component.Name)
+	}
+}
+
+func componentIdentity(component bomComponent) string {
+	if component.PURL == "" {
+		return component.Type + ":" + component.Group + "/" + component.Name
+	}
+	// Keep qualifiers and subpaths as part of identity, but ignore version.
+	purl, suffix := component.PURL, ""
+	if index := strings.IndexAny(purl, "?#"); index >= 0 {
+		purl, suffix = purl[:index], purl[index:]
+	}
+	if at := strings.LastIndex(purl, "@"); at > strings.LastIndex(purl, "/") {
+		purl = purl[:at]
+	}
+	return purl + suffix
 }
 
 func componentVersion(c bomComponent) *bomComponentVersion {
@@ -123,6 +153,25 @@ func compareBOMs(beforePath, afterPath string) (sbomResult, error) {
 	if err != nil {
 		return result, err
 	}
+	return compareComponents(before, after), nil
+}
+
+func compareComponents(before, after map[string]bomComponent) sbomResult {
+	result := sbomResult{Changes: make([]sbomChange, 0)}
+	for _, key := range sortedComponentKeys(before, after) {
+		change, changed := compareComponent(before[key], after[key])
+		if !changed {
+			continue
+		}
+		result.Changes = append(result.Changes, change)
+		if change.Type == "deps" {
+			result.Recommended = true
+		}
+	}
+	return result
+}
+
+func sortedComponentKeys(before, after map[string]bomComponent) []string {
 	keys := make(map[string]bool)
 	for key := range before {
 		keys[key] = true
@@ -135,35 +184,34 @@ func compareBOMs(beforePath, afterPath string) (sbomResult, error) {
 		ordered = append(ordered, key)
 	}
 	sort.Strings(ordered)
-	for _, key := range ordered {
-		old, had := before[key]
-		current, has := after[key]
-		var b, a *bomComponentVersion
-		if had {
-			b = componentVersion(old)
-		}
-		if has {
-			a = componentVersion(current)
-		}
-		if had && has && *b == *a {
-			continue
-		}
-		c := current
-		if !has {
-			c = old
-		}
-		name := c.Name
-		if c.Group != "" {
-			name = c.Group + "/" + name
-		}
-		kind := "deps-dev"
-		if (b != nil && b.Type == "deps") || (a != nil && a.Type == "deps") {
-			kind = "deps"
-			result.Recommended = true
-		}
-		result.Changes = append(result.Changes, sbomChange{Name: name, Type: kind, Before: b, After: a})
+	return ordered
+}
+
+// A zero component represents an absent dependency; input components require names.
+func compareComponent(before, after bomComponent) (sbomChange, bool) {
+	var oldVersion, newVersion *bomComponentVersion
+	if before.Name != "" {
+		oldVersion = componentVersion(before)
 	}
-	return result, nil
+	if after.Name != "" {
+		newVersion = componentVersion(after)
+	}
+	if oldVersion != nil && newVersion != nil && *oldVersion == *newVersion {
+		return sbomChange{}, false
+	}
+	component := after
+	if component.Name == "" {
+		component = before
+	}
+	name := component.Name
+	if component.Group != "" {
+		name = component.Group + "/" + name
+	}
+	kind := "deps-dev"
+	if (oldVersion != nil && oldVersion.Type == "deps") || (newVersion != nil && newVersion.Type == "deps") {
+		kind = "deps"
+	}
+	return sbomChange{Name: name, Type: kind, Before: oldVersion, After: newVersion}, true
 }
 
 func runSBOM(before, after string, jsonOutput bool, out io.Writer) error {
@@ -176,15 +224,12 @@ func runSBOM(before, after string, jsonOutput bool, out io.Writer) error {
 		encoder.SetIndent("", "  ")
 		return encoder.Encode(result)
 	}
+	return writeSBOMText(out, result)
+}
+
+func writeSBOMText(out io.Writer, result sbomResult) error {
 	for _, c := range result.Changes {
-		b, a := "(absent)", "(absent)"
-		if c.Before != nil {
-			b = c.Before.Version + " (" + c.Before.Type + ")"
-		}
-		if c.After != nil {
-			a = c.After.Version + " (" + c.After.Type + ")"
-		}
-		if _, err := fmt.Fprintf(out, "%s  %s  %s -> %s\n", c.Type, c.Name, b, a); err != nil {
+		if _, err := fmt.Fprintf(out, "%s  %s  %s -> %s\n", c.Type, c.Name, formatComponentVersion(c.Before), formatComponentVersion(c.After)); err != nil {
 			return err
 		}
 	}
@@ -197,6 +242,13 @@ func runSBOM(before, after string, jsonOutput bool, out io.Writer) error {
 	if result.Recommended {
 		message = "Release recommended."
 	}
-	_, err = fmt.Fprintln(out, message)
+	_, err := fmt.Fprintln(out, message)
 	return err
+}
+
+func formatComponentVersion(version *bomComponentVersion) string {
+	if version == nil {
+		return "(absent)"
+	}
+	return version.Version + " (" + version.Type + ")"
 }
