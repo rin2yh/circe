@@ -5,21 +5,11 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"strings"
+
+	"github.com/spf13/cobra"
 
 	"github.com/rin2yh/circe/version"
 )
-
-const usage = `Usage: circe [revision-range] [--json]
-
-Recommend a release based on Dependabot dependency updates.
-The default range is the nearest reachable tag through HEAD.
-
-Flags:
-  --json     Print the result as JSON
-  --version  Print version information
-  -h, --help Print this help
-`
 
 func main() {
 	if err := run(os.Args[1:], os.Stdout); err != nil {
@@ -29,29 +19,48 @@ func main() {
 }
 
 func run(args []string, out io.Writer) error {
-	var revision string
-	var jsonOutput bool
-	for _, arg := range args {
-		switch arg {
-		case "--json":
-			jsonOutput = true
-		case "--version":
-			_, err := fmt.Fprintf(out, "circe version %s (%s)\n", version.Version, version.Revision)
-			return err
-		case "--help", "-h":
-			_, err := io.WriteString(out, usage)
-			return err
-		default:
-			if strings.HasPrefix(arg, "-") {
-				return fmt.Errorf("unknown option %q", arg)
-			}
-			if revision != "" || arg == "" {
-				return fmt.Errorf("expected at most one nonempty revision range")
-			}
-			revision = arg
-		}
+	root := &cobra.Command{
+		Use:           "circe",
+		Short:         "Recommend a release",
+		Version:       fmt.Sprintf("%s (%s)", version.Version, version.Revision),
+		SilenceErrors: true,
+		SilenceUsage:  true,
 	}
+	root.SetOut(out)
+	root.SetErr(out)
+	root.SetArgs(args)
+	root.SetVersionTemplate("circe version {{.Version}}\n")
+	root.CompletionOptions.DisableDefaultCmd = true
 
+	var jsonOutput bool
+	git := &cobra.Command{
+		Use:   "git [revision-range]",
+		Short: "Recommend a release based on Dependabot updates in Git history",
+		Long: "Recommend a release based on Dependabot dependency updates in Git history.\n" +
+			"The default range is the nearest reachable tag through HEAD.",
+		Args: func(cmd *cobra.Command, args []string) error {
+			if err := cobra.MaximumNArgs(1)(cmd, args); err != nil {
+				return err
+			}
+			if len(args) == 1 && args[0] == "" {
+				return fmt.Errorf("expected a nonempty revision range")
+			}
+			return nil
+		},
+		RunE: func(cmd *cobra.Command, args []string) error {
+			var revision string
+			if len(args) == 1 {
+				revision = args[0]
+			}
+			return runGit(revision, jsonOutput, cmd.OutOrStdout())
+		},
+	}
+	git.Flags().BoolVar(&jsonOutput, "json", false, "Print the result as JSON")
+	root.AddCommand(git)
+	return root.Execute()
+}
+
+func runGit(revision string, jsonOutput bool, out io.Writer) error {
 	result, err := (repository{}).recommend(revision)
 	if err != nil {
 		return err
