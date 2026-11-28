@@ -8,6 +8,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/rin2yh/circe/internal/recommend"
 	"github.com/rin2yh/circe/internal/sbom"
 	"github.com/rin2yh/circe/version"
 )
@@ -72,7 +73,7 @@ func run(args []string, out io.Writer) error {
 }
 
 func runGit(revision string, jsonOutput bool, out io.Writer) error {
-	result, err := (repository{}).recommend(revision)
+	result, err := recommend.Recommend("", revision)
 	if err != nil {
 		return err
 	}
@@ -82,7 +83,7 @@ func runGit(revision string, jsonOutput bool, out io.Writer) error {
 		return encoder.Encode(result)
 	}
 	for _, change := range result.Changes {
-		if _, err := fmt.Fprintf(out, "%s  %-8s  %s\n", change.shortSHA, change.Type, change.Message); err != nil {
+		if _, err := fmt.Fprintf(out, "%s  %-8s  %s\n", change.ShortSHA, change.Type, change.Message); err != nil {
 			return err
 		}
 	}

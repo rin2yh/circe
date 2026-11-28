@@ -1,4 +1,4 @@
-package main
+package recommend
 
 import (
 	"bytes"
@@ -17,10 +17,9 @@ type Change struct {
 	SHA      string `json:"sha"`
 	Type     string `json:"type"`
 	Message  string `json:"message"`
-	shortSHA string
+	ShortSHA string `json:"-"`
 }
 
-// Match the Conventional Commits scope, rather than dependency names or prose.
 var dependencySubject = regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9_-]*\((deps|deps-dev)\)!?:\s+\S`)
 var dependabotEmail = regexp.MustCompile(`^(?:[0-9]+\+)?dependabot(?:\[bot\])?@users\.noreply\.github\.com$`)
 
@@ -44,21 +43,20 @@ func (r repository) git(args ...string) ([]byte, error) {
 	return output, nil
 }
 
-func (r repository) recommend(revision string) (Result, error) {
+func Recommend(dir, revision string) (Result, error) {
+	r := repository{dir: dir}
 	result := Result{Changes: make([]Change, 0)}
 	if revision == "" {
 		tag, err := r.git("describe", "--tags", "--abbrev=0", "HEAD")
 		if err != nil {
 			return result, fmt.Errorf("cannot find the nearest reachable tag; specify a revision range: %w", err)
 		}
-		// Resolve the tag before constructing the range, including tags named HEAD.
 		base, err := r.git("rev-parse", "--verify", "--end-of-options", "refs/tags/"+strings.TrimSpace(string(tag))+"^{commit}")
 		if err != nil {
 			return result, err
 		}
 		revision = strings.TrimSpace(string(base)) + "..HEAD"
 	}
-	// NUL-delimited fields preserve tabs and other whitespace in commit subjects.
 	log, err := r.git("log", "--no-show-signature", "--no-color", "-z", "--format=format:%H%x00%h%x00%ae%x00%s", "--end-of-options", revision, "--")
 	if err != nil {
 		return result, err
@@ -86,7 +84,7 @@ func (r repository) recommend(revision string) (Result, error) {
 		if onlyWorkflows {
 			continue
 		}
-		result.Changes = append(result.Changes, Change{SHA: sha, shortSHA: shortSHA, Type: match[1], Message: subject})
+		result.Changes = append(result.Changes, Change{SHA: sha, ShortSHA: shortSHA, Type: match[1], Message: subject})
 		if match[1] == "deps" {
 			result.Recommended = true
 		}
@@ -95,8 +93,6 @@ func (r repository) recommend(revision string) (Result, error) {
 }
 
 func (r repository) onlyWorkflows(sha string) (bool, error) {
-	// Compare merges with their first parent. Disable rename detection so that
-	// moving a dependency file into workflows still counts as an outside change.
 	output, err := r.git("diff-tree", "--root", "--no-commit-id", "--name-only", "-r", "-z", "--no-renames", "--no-ext-diff", "--diff-merges=first-parent", sha, "--")
 	if err != nil {
 		return false, err

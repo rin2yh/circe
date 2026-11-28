@@ -23,6 +23,9 @@ mise run release-check
 
 Run `mise run ci` for all checks, or `mise run fmt` to format Go code.
 
+Go comments are prohibited. Exceptions require `//nolint:gocritic // reason`,
+enforced by `mise run lint`.
+
 Integration tests create temporary Git repositories to exercise real histories,
 tag selection, author detection, workflow exclusion, and CLI output and exits.
 The test task writes `coverage.out`; CI reports coverage with octocov.

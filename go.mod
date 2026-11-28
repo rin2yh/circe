@@ -4,6 +4,7 @@ go 1.27.3
 
 require (
 	github.com/google/go-cmp v0.7.0
+	github.com/quasilyte/go-ruleguard/dsl v0.3.23
 	github.com/spf13/cobra v1.10.2
 )
 

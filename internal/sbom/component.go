@@ -30,7 +30,7 @@ func collectComponents(items []cyclonedx.Component, components map[string]compon
 
 func deriveComponentIdentity(component cyclonedx.Component) string {
 	if component.PURL == "" {
-		// Quote each field so delimiters in group and name cannot merge identities.
+		//nolint:gocritic // Quote each field so delimiters in group and name cannot merge identities.
 		return fmt.Sprintf("[%q,%q,%q]", component.Type, component.Group, component.Name)
 	}
 	identity, _ := splitPURLVersion(component.PURL)
@@ -43,7 +43,7 @@ func splitPURLVersion(value string) (string, string) {
 		purl, suffix = purl[:index], purl[index:]
 	}
 	version := ""
-	// Ignore the version in the identity so dependency updates match.
+	//nolint:gocritic // Ignore the version in the identity so dependency updates match.
 	if at := strings.LastIndex(purl, "@"); at > strings.LastIndex(purl, "/") {
 		version = purl[at+1:]
 		purl = purl[:at]
