@@ -3,8 +3,7 @@
 **A rule-based release recommender.**
 
 circe helps OSS maintainers decide whether to release after Dependabot updates.
-It reads local Git history or compares supplied CycloneDX SBOMs, reports dependency
-changes, and recommends a release
+It reads local Git history, reports dependency changes, and recommends a release
 when at least one production dependency update is found.
 
 circe does not choose version numbers, create releases, or call external APIs.
@@ -40,7 +39,7 @@ go install github.com/rin2yh/circe@latest
 Ensure your Go binary directory (`$(go env GOPATH)/bin` by default) is on `PATH`.
 To build from a local checkout, run `go build -o circe .` instead.
 
-The `git` subcommand requires Git 2.31 or later on `PATH` at runtime.
+All installation methods require Git 2.31 or later on `PATH` at runtime.
 Run `circe --version` to verify installation, then run `circe git` from the
 repository you want to inspect.
 
@@ -90,48 +89,6 @@ recommended, and `1` for execution errors. Results go to stdout; errors go to
 stderr. Use `circe git --help` for a Git usage summary.
 
 Use `circe --version` to print the version and build revision.
-
-## Comparing SBOMs
-
-Supply an existing CycloneDX JSON or XML file for each side of the comparison:
-
-```sh
-circe sbom before.cdx.json after.cdx.json
-circe sbom before.cdx.xml after.cdx.xml --json
-```
-
-circe only reads these files; it does not generate SBOMs or require Git for this
-command. JSON input must declare `bomFormat: "CycloneDX"` and `specVersion`;
-XML input must use a CycloneDX 1.x BOM namespace. The parser reads the fields
-needed for comparison rather than validating the entire CycloneDX schema.
-
-Components, including nested components, are matched by package URL (PURL) with
-the version removed, retaining qualifiers and subpaths. Without a PURL, the
-identity is the component's type, group, and name. BOM references and document
-metadata are ignored. Duplicate identities (including multiple versions of the
-same identity) are rejected rather than silently merged. Use consistent component
-identities and dependency coverage in both inputs.
-
-The component's `version` field takes precedence. When it is omitted or empty,
-circe uses the version from its PURL, decoding percent-encoded characters.
-
-Following [CycloneDX component scope](https://cyclonedx.org/docs/1.6/json/#components_items_scope),
-`excluded` maps to `deps-dev`; `required`, `optional`, and an omitted scope map to
-`deps`. Unknown scopes are errors. circe does not infer development dependencies
-from package names, dependency graphs, or generator-specific properties.
-
-The command reports additions, removals, version changes, and changes between
-`deps` and `deps-dev`, sorted by component identity. It recommends a release if
-any changed component is `deps` in either input. Development-only changes and
-identical inputs do not recommend a release. Changes to hashes, licenses, and
-other metadata do not affect the decision. The application's `metadata.component`
-is not treated as a dependency.
-
-JSON output contains `recommended` and `changes`. Each change has `name`, `type`,
-`before`, and `after`; each present side contains `version` and `type`, while an
-absent side is `null`. Text output lists the same changes followed by the
-recommendation. Exit status follows the `git` command: `0` for a completed
-decision and `1` for errors.
 
 ## Rules
 
