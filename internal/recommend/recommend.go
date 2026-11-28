@@ -1,4 +1,4 @@
-package main
+package recommend
 
 import (
 	"bytes"
@@ -17,7 +17,7 @@ type Change struct {
 	SHA      string `json:"sha"`
 	Type     string `json:"type"`
 	Message  string `json:"message"`
-	shortSHA string
+	ShortSHA string `json:"-"`
 }
 
 // Match the Conventional Commits scope, rather than dependency names or prose.
@@ -86,7 +86,7 @@ func (r repository) recommend(revision string) (Result, error) {
 		if onlyWorkflows {
 			continue
 		}
-		result.Changes = append(result.Changes, Change{SHA: sha, shortSHA: shortSHA, Type: match[1], Message: subject})
+		result.Changes = append(result.Changes, Change{SHA: sha, ShortSHA: shortSHA, Type: match[1], Message: subject})
 		if match[1] == "deps" {
 			result.Recommended = true
 		}
@@ -108,4 +108,9 @@ func (r repository) onlyWorkflows(sha string) (bool, error) {
 		}
 	}
 	return true, nil
+}
+
+// Recommend inspects dependency updates in the current repository.
+func Recommend(revision string) (Result, error) {
+	return (repository{}).recommend(revision)
 }

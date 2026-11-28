@@ -1,12 +1,8 @@
-package main
+package recommend
 
 import (
-	"bytes"
-	"encoding/json"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 )
@@ -101,7 +97,7 @@ func TestRecommendation(t *testing.T) {
 				t.Fatalf("changes = %+v", result.Changes)
 			}
 			change := result.Changes[0]
-			if change.SHA != sha || change.Type != tc.wantType || change.Message != tc.subject || !strings.HasPrefix(sha, change.shortSHA) {
+			if change.SHA != sha || change.Type != tc.wantType || change.Message != tc.subject || !strings.HasPrefix(sha, change.ShortSHA) {
 				t.Fatalf("unexpected change: %+v", change)
 			}
 		})
@@ -212,91 +208,5 @@ func TestRepositorySubdirectory(t *testing.T) {
 	result, err := r.recommend("")
 	if err != nil || !result.Recommended || len(result.Changes) != 1 || result.Changes[0].SHA != sha {
 		t.Fatalf("subdirectory result: %+v, %v", result, err)
-	}
-}
-
-func TestCLIOutput(t *testing.T) {
-	r := newRepository(t)
-	gitTest(t, r, "tag", "base")
-	t.Chdir(r.dir)
-	var output bytes.Buffer
-	if err := run([]string{"--json"}, &output); err != nil {
-		t.Fatal(err)
-	}
-	if output.String() != "{\n  \"recommended\": false,\n  \"changes\": []\n}\n" {
-		t.Fatalf("empty JSON: %s", &output)
-	}
-	output.Reset()
-	if err := run(nil, &output); err != nil || output.String() != "No release recommended.\n" {
-		t.Fatalf("empty text: %q, %v", &output, err)
-	}
-	sha := commitTest(t, r, "build(deps): bump goldmark (#244)", "go.mod")
-	for _, args := range [][]string{{"base..HEAD", "--json"}, {"--json", "base..HEAD"}} {
-		output.Reset()
-		if err := run(args, &output); err != nil {
-			t.Fatal(err)
-		}
-		var result Result
-		if err := json.Unmarshal(output.Bytes(), &result); err != nil {
-			t.Fatal(err)
-		}
-		if !result.Recommended || len(result.Changes) != 1 || result.Changes[0].SHA != sha {
-			t.Fatalf("JSON result: %+v", result)
-		}
-	}
-	output.Reset()
-	short := gitTest(t, r, "rev-parse", "--short", sha)
-	if err := run(nil, &output); err != nil {
-		t.Fatal(err)
-	}
-	want := short + "  deps      build(deps): bump goldmark (#244)\n\nRelease recommended.\n"
-	if output.String() != want {
-		t.Fatalf("text = %q, want %q", output.String(), want)
-	}
-	for _, args := range [][]string{{"--unknown"}, {"HEAD", "HEAD"}, {"--output=/tmp/circe"}, {"missing..HEAD"}} {
-		output.Reset()
-		if err := run(args, &output); err == nil || output.Len() != 0 {
-			t.Fatalf("args %q: expected error and no stdout, got %q, %v", args, &output, err)
-		}
-	}
-}
-
-func TestOutsideRepository(t *testing.T) {
-	t.Chdir(t.TempDir())
-	var output bytes.Buffer
-	if err := run([]string{"HEAD"}, &output); err == nil || output.Len() != 0 {
-		t.Fatalf("expected error and no stdout, got %q, %v", &output, err)
-	}
-}
-
-func TestCLIExitCode(t *testing.T) {
-	binary := filepath.Join(t.TempDir(), "circe")
-	if runtime.GOOS == "windows" {
-		binary += ".exe"
-	}
-	build := exec.Command("go", "build", "-o", binary, ".")
-	if output, err := build.CombinedOutput(); err != nil {
-		t.Fatalf("build: %s: %v", output, err)
-	}
-	r := newRepository(t)
-	gitTest(t, r, "tag", "base")
-	for _, recommended := range []bool{false, true} {
-		if recommended {
-			commitTest(t, r, "build(deps): bump goldmark", "go.mod")
-		}
-		cmd := exec.Command(binary, "--json")
-		cmd.Dir = r.dir
-		if output, err := cmd.Output(); err != nil || !bytes.Contains(output, []byte(`"recommended": `+map[bool]string{false: "false", true: "true"}[recommended])) {
-			t.Fatalf("successful exit: %s, %v", output, err)
-		}
-	}
-	cmd := exec.Command(binary, "invalid..HEAD")
-	cmd.Dir = r.dir
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout, cmd.Stderr = &stdout, &stderr
-	err := cmd.Run()
-	exitErr, ok := err.(*exec.ExitError)
-	if !ok || exitErr.ExitCode() != 1 || stdout.Len() != 0 || !strings.Contains(stderr.String(), "circe:") {
-		t.Fatalf("error exit: stdout=%q stderr=%q err=%v", &stdout, &stderr, err)
 	}
 }
