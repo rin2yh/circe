@@ -10,6 +10,7 @@ workflows:
         - 'actions/setup-go@v7.0.0'
         - 'jdx/mise-action@v5.3.0'
         - 'k1low/octocov-action@v1.5.2'
+    '.github/workflows/dependabot-automerge.yml': []
     '.github/workflows/tagpr.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-go@v7.0.0'

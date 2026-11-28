@@ -83,4 +83,19 @@ gh actions-lock --verify
 ```
 
 Dependabot checks Go modules and GitHub Actions weekly. Trivy checks dependency
-vulnerabilities and licenses on relevant changes and on a weekly schedule.
+vulnerabilities and licenses on every pull request and on a weekly schedule.
+
+## Dependabot auto-merge
+
+Dependabot pull requests targeting `main` have squash auto-merge enabled by
+`.github/workflows/dependabot-automerge.yml`, including major version updates.
+The workflow only calls the GitHub API and never checks out pull request code.
+Other authors' pull requests are not automatically merged.
+
+The active `main` ruleset requires a pull request, successful CI checks, and
+resolved review conversations. It also blocks force pushes and branch deletion.
+Required checks cover Linux tests, cross-compilation for all six release targets,
+lint and release configuration, workflow dependency verification, and Trivy scans.
+No approving review is required, so Dependabot updates can merge unattended.
+Failed checks prevent auto-merge; fix or close the update instead of bypassing
+the ruleset. Repository settings enable auto-merge and delete merged branches.

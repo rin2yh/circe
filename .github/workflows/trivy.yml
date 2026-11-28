@@ -2,17 +2,9 @@ name: Trivy
 
 on:
   pull_request:
-    paths:
-      - 'go.mod'
-      - 'go.sum'
-      - '.github/workflows/**'
   push:
     branches:
       - main
-    paths:
-      - 'go.mod'
-      - 'go.sum'
-      - '.github/workflows/**'
   schedule:
     - cron: '0 0 * * 1'
 
