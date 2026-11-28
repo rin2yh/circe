@@ -94,7 +94,7 @@ Other authors' pull requests are not automatically merged.
 
 The active `main` ruleset requires a pull request, successful CI checks, and
 resolved review conversations. It also blocks force pushes and branch deletion.
-Required checks cover Linux tests, cross-compilation for all six release targets,
+Required checks cover Linux tests, the Linux amd64 build,
 lint and release configuration, workflow dependency verification, and Trivy scans.
 No approving review is required, so Dependabot updates can merge unattended.
 Failed checks prevent auto-merge; fix or close the update instead of bypassing
