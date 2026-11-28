@@ -1,0 +1,27 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "metadata": {
+    "component": {
+      "name": "app",
+      "version": "2"
+    }
+  },
+  "components": [
+    {
+      "name": "a",
+      "group": "two",
+      "version": "2"
+    },
+    {
+      "name": "z",
+      "version": "2",
+      "purl": "pkg:npm/z@2?arch=x#src"
+    },
+    {
+      "name": "a",
+      "group": "one",
+      "version": "1"
+    }
+  ]
+}

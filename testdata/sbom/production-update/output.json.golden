@@ -1,0 +1,17 @@
+{
+  "recommended": true,
+  "changes": [
+    {
+      "name": "lib",
+      "type": "deps",
+      "before": {
+        "version": "1",
+        "type": "deps"
+      },
+      "after": {
+        "version": "2",
+        "type": "deps"
+      }
+    }
+  ]
+}
