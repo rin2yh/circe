@@ -42,28 +42,10 @@ func TestCompareComponent(t *testing.T) {
 		before, after bomComponent
 		want          change
 	}{
-		{
-			name:  "adding an optional dependency reports a production addition",
-			after: bomComponent{Name: "lib", Scope: "optional"},
-			want:  change{Name: "lib", Type: "deps", After: &bomComponentVersion{Type: "deps"}},
-		},
-		{
-			name:   "removing a production dependency reports a production removal",
-			before: bomComponent{Name: "lib"},
-			want:   change{Name: "lib", Type: "deps", Before: &bomComponentVersion{Type: "deps"}},
-		},
-		{
-			name:   "promoting an excluded dependency reports a production change",
-			before: bomComponent{Name: "lib", Scope: "excluded"},
-			after:  bomComponent{Name: "lib"},
-			want:   change{Name: "lib", Type: "deps", Before: &bomComponentVersion{Type: "deps-dev"}, After: &bomComponentVersion{Type: "deps"}},
-		},
-		{
-			name:   "demoting a production dependency still reports a production change",
-			before: bomComponent{Name: "lib"},
-			after:  bomComponent{Name: "lib", Scope: "excluded"},
-			want:   change{Name: "lib", Type: "deps", Before: &bomComponentVersion{Type: "deps"}, After: &bomComponentVersion{Type: "deps-dev"}},
-		},
+		{name: "adding an optional dependency reports a production addition", after: bomComponent{Name: "lib", Scope: "optional"}, want: change{Name: "lib", Type: "deps", After: &bomComponentVersion{Type: "deps"}}},
+		{name: "removing a production dependency reports a production removal", before: bomComponent{Name: "lib"}, want: change{Name: "lib", Type: "deps", Before: &bomComponentVersion{Type: "deps"}}},
+		{name: "promoting an excluded dependency reports a production change", before: bomComponent{Name: "lib", Scope: "excluded"}, after: bomComponent{Name: "lib"}, want: change{Name: "lib", Type: "deps", Before: &bomComponentVersion{Type: "deps-dev"}, After: &bomComponentVersion{Type: "deps"}}},
+		{name: "demoting a production dependency still reports a production change", before: bomComponent{Name: "lib"}, after: bomComponent{Name: "lib", Scope: "excluded"}, want: change{Name: "lib", Type: "deps", Before: &bomComponentVersion{Type: "deps"}, After: &bomComponentVersion{Type: "deps-dev"}}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got, changed := compareComponent(tc.before, tc.after)
