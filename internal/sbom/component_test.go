@@ -4,6 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/google/go-cmp/cmp"
 )
 
 func TestCollectComponentsErrorGolden(t *testing.T) {
@@ -37,8 +39,8 @@ func TestCollectComponentsErrorGolden(t *testing.T) {
 			if readErr != nil {
 				t.Fatal(readErr)
 			}
-			if err.Error()+"\n" != string(want) {
-				t.Fatalf("want:\n%s\ngot:\n%s", want, err)
+			if diff := cmp.Diff(string(want), err.Error()+"\n"); diff != "" {
+				t.Fatalf("error mismatch (-want +got):\n%s", diff)
 			}
 		})
 	}

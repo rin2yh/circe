@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/google/go-cmp/cmp"
+
 	"github.com/rin2yh/circe/internal/sbom"
 )
 
@@ -16,8 +18,8 @@ func assertGolden(t *testing.T, path, got string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got != string(want) {
-		t.Fatalf("output differs from %s\nwant:\n%s\ngot:\n%s", path, want, got)
+	if diff := cmp.Diff(string(want), got); diff != "" {
+		t.Fatalf("output differs from %s (-want +got):\n%s", path, diff)
 	}
 }
 

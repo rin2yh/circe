@@ -5,6 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/google/go-cmp/cmp"
 )
 
 func TestSBOMCLIProductionUpdateRecommendsRelease(t *testing.T) {
@@ -23,8 +25,8 @@ func TestSBOMCLIProductionUpdateRecommendsRelease(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !bytes.Equal(out.Bytes(), want) {
-				t.Fatalf("want:\n%s\ngot:\n%s", want, out.String())
+			if diff := cmp.Diff(string(want), out.String()); diff != "" {
+				t.Fatalf("output mismatch (-want +got):\n%s", diff)
 			}
 		})
 	}

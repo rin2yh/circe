@@ -5,6 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/google/go-cmp/cmp"
 )
 
 func TestCompareBOMsGolden(t *testing.T) {
@@ -19,20 +21,20 @@ func TestCompareBOMsGolden(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := filepath.Join("testdata", tc.directory)
-			result, err := compareBOMs(filepath.Join(dir, "before.json"), filepath.Join(dir, "after.json"))
+			got, err := compareBOMs(filepath.Join(dir, "before.json"), filepath.Join(dir, "after.json"))
 			if err != nil {
 				t.Fatal(err)
 			}
-			got, err := json.MarshalIndent(result, "", "  ")
+			data, err := os.ReadFile(filepath.Join(dir, "output.json.golden"))
 			if err != nil {
 				t.Fatal(err)
 			}
-			want, err := os.ReadFile(filepath.Join(dir, "output.json.golden"))
-			if err != nil {
+			var want result
+			if err := json.Unmarshal(data, &want); err != nil {
 				t.Fatal(err)
 			}
-			if string(got)+"\n" != string(want) {
-				t.Fatalf("want:\n%s\ngot:\n%s", want, got)
+			if diff := cmp.Diff(want, got); diff != "" {
+				t.Fatalf("result mismatch (-want +got):\n%s", diff)
 			}
 		})
 	}
