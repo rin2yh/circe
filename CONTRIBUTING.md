@@ -23,17 +23,8 @@ mise run release-check
 
 Run `mise run ci` for all checks, or `mise run fmt` to format Go code.
 
-`mise run lint` also rejects Go comments with gocritic/ruleguard. When a comment is
-necessary, add a suppression to its comment group and explain the exception:
-
-```go
-// Resolve the tag to a commit before constructing the revision range.
-//
-//nolint:gocritic // Git treats a tag named HEAD ambiguously.
-```
-
-The suppression must name `gocritic` and include a reason after `//`;
-`nolintlint` rejects suppressions without either.
+Go comments are prohibited. Exceptions require `//nolint:gocritic // reason`,
+enforced by `mise run lint`.
 
 Integration tests create temporary Git repositories to exercise real histories,
 tag selection, author detection, workflow exclusion, and CLI output and exits.
