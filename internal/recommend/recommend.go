@@ -44,7 +44,9 @@ func (r repository) git(args ...string) ([]byte, error) {
 	return output, nil
 }
 
-func (r repository) recommend(revision string) (Result, error) {
+// Recommend inspects dependency updates in dir. An empty dir uses the current directory.
+func Recommend(dir, revision string) (Result, error) {
+	r := repository{dir: dir}
 	result := Result{Changes: make([]Change, 0)}
 	if revision == "" {
 		tag, err := r.git("describe", "--tags", "--abbrev=0", "HEAD")
@@ -108,9 +110,4 @@ func (r repository) onlyWorkflows(sha string) (bool, error) {
 		}
 	}
 	return true, nil
-}
-
-// Recommend inspects dependency updates in the current repository.
-func Recommend(revision string) (Result, error) {
-	return (repository{}).recommend(revision)
 }

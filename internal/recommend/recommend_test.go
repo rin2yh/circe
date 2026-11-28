@@ -80,7 +80,7 @@ func TestRecommendation(t *testing.T) {
 			gitTest(t, r, "tag", "2026.11.26")
 			t.Setenv("GIT_AUTHOR_EMAIL", tc.email)
 			sha := commitTest(t, r, tc.subject, tc.paths...)
-			result, err := r.recommend("")
+			result, err := Recommend(r.dir, "")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -106,7 +106,7 @@ func TestRecommendation(t *testing.T) {
 
 func TestRevisionRanges(t *testing.T) {
 	r := newRepository(t)
-	if _, err := r.recommend(""); err == nil {
+	if _, err := Recommend(r.dir, ""); err == nil {
 		t.Fatal("expected missing tag error")
 	}
 	base := gitTest(t, r, "rev-parse", "HEAD")
@@ -124,7 +124,7 @@ func TestRevisionRanges(t *testing.T) {
 		{base + "...HEAD", []string{dev, prod}},
 		{"HEAD..HEAD", nil},
 	} {
-		result, err := r.recommend(tc.rangeArg)
+		result, err := Recommend(r.dir, tc.rangeArg)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -137,7 +137,7 @@ func TestRevisionRanges(t *testing.T) {
 			}
 		}
 	}
-	if _, err := r.recommend("missing..HEAD"); err == nil {
+	if _, err := Recommend(r.dir, "missing..HEAD"); err == nil {
 		t.Fatal("expected invalid revision error")
 	}
 }
@@ -145,7 +145,7 @@ func TestRevisionRanges(t *testing.T) {
 func TestRootAndWorkflowRename(t *testing.T) {
 	r := newRepository(t)
 	// Explicit ranges also work without tags and can include root commits.
-	result, err := r.recommend("HEAD")
+	result, err := Recommend(r.dir, "HEAD")
 	if err != nil || len(result.Changes) != 0 {
 		t.Fatalf("root history: %+v, %v", result, err)
 	}
@@ -156,7 +156,7 @@ func TestRootAndWorkflowRename(t *testing.T) {
 	}
 	gitTest(t, r, "mv", "dependency.yml", ".github/workflows/dependency.yml")
 	gitTest(t, r, "commit", "-m", "build(deps): move dependency")
-	result, err = r.recommend("")
+	result, err = Recommend(r.dir, "")
 	if err != nil || !result.Recommended {
 		t.Fatalf("rename must include deleted source path: %+v, %v", result, err)
 	}
@@ -169,7 +169,7 @@ func TestWorkflowMerge(t *testing.T) {
 	commitTest(t, r, "ci: update workflow", ".github/workflows/ci.yml")
 	gitTest(t, r, "checkout", "main")
 	gitTest(t, r, "merge", "--no-ff", "update", "-m", "build(deps): bump action")
-	result, err := r.recommend("")
+	result, err := Recommend(r.dir, "")
 	if err != nil || len(result.Changes) != 0 {
 		t.Fatalf("workflow merge should be excluded: %+v, %v", result, err)
 	}
@@ -183,7 +183,7 @@ func TestAnnotatedAndUnreachableTags(t *testing.T) {
 	gitTest(t, r, "tag", "unreachable-release")
 	gitTest(t, r, "checkout", "main")
 	sha := commitTest(t, r, "build(deps): bump goldmark", "go.mod")
-	result, err := r.recommend("")
+	result, err := Recommend(r.dir, "")
 	if err != nil || len(result.Changes) != 1 || result.Changes[0].SHA != sha {
 		t.Fatalf("reachable annotated tag: %+v, %v", result, err)
 	}
@@ -192,7 +192,7 @@ func TestAnnotatedAndUnreachableTags(t *testing.T) {
 func TestRootDependency(t *testing.T) {
 	r := newRepository(t)
 	gitTest(t, r, "commit", "--amend", "-m", "build(deps): add dependency")
-	result, err := r.recommend("HEAD")
+	result, err := Recommend(r.dir, "HEAD")
 	if err != nil || !result.Recommended || len(result.Changes) != 1 {
 		t.Fatalf("root dependency: %+v, %v", result, err)
 	}
@@ -205,7 +205,7 @@ func TestRepositorySubdirectory(t *testing.T) {
 	commitTest(t, r, "build(deps): bump checkout", ".github/workflows/ci.yml")
 	// Running from a subdirectory must inspect paths across the entire repository.
 	r.dir = filepath.Join(r.dir, ".github/workflows")
-	result, err := r.recommend("")
+	result, err := Recommend(r.dir, "")
 	if err != nil || !result.Recommended || len(result.Changes) != 1 || result.Changes[0].SHA != sha {
 		t.Fatalf("subdirectory result: %+v, %v", result, err)
 	}

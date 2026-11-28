@@ -53,7 +53,7 @@ func run(args []string, out io.Writer) error {
 		}
 	}
 
-	result, err := recommend.Recommend(revision)
+	result, err := recommend.Recommend("", revision)
 	if err != nil {
 		return err
 	}
