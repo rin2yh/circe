@@ -1,0 +1,31 @@
+name: circe release recommendation
+description: Recommend a release from Dependabot changes in local Git history
+inputs:
+  range:
+    description: Git revision expression (defaults to the nearest reachable tag through HEAD)
+    required: false
+  working-directory:
+    description: Repository directory to inspect
+    default: '.'
+outputs:
+  recommended:
+    description: Whether a production dependency update was found (true or false)
+    value: ${{ steps.recommend.outputs.recommended }}
+  changes:
+    description: JSON array of matching dependency changes
+    value: ${{ steps.recommend.outputs.changes }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@v7.1.0
+      with:
+        go-version-file: ${{ github.action_path }}/go.mod
+        cache: false
+    - shell: bash
+      run: bash "$GITHUB_ACTION_PATH/setup/install.sh"
+    - id: recommend
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        CIRCE_RANGE: ${{ inputs.range }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/recommend.sh"

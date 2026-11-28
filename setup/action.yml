@@ -1,0 +1,11 @@
+name: Setup circe
+description: Build and install circe from this action's source revision
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@v7.1.0
+      with:
+        go-version-file: ${{ github.action_path }}/../go.mod
+        cache: false
+    - shell: bash
+      run: bash "$GITHUB_ACTION_PATH/install.sh"
