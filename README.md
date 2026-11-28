@@ -11,23 +11,34 @@ It works alongside tagpr or any other release process that uses Git tags.
 
 ## Installation
 
-Pre-built binaries and mise installation will be available after the first release.
-Archives will cover macOS, Linux, and Windows on amd64 and arm64, with checksums.
+### Pre-built binaries
 
-For now, build from source:
+Download an archive for your platform from
+[GitHub Releases](https://github.com/rin2yh/circe/releases/latest).
+Archives are available for macOS, Linux, and Windows on amd64 and arm64.
+Extract the archive and place `circe` (`circe.exe` on Windows) on your `PATH`.
+Each release includes `checksums.txt` for verifying downloads.
 
-Requires Go 1.27.3 or later and Git 2.31 or later on `PATH`.
-
-```sh
-go build -o circe .
-```
-
-Run the resulting binary from the repository you want to inspect. To install it
-locally onto your Go binary path instead:
+With [mise](https://mise.jdx.dev/), install the latest release globally:
 
 ```sh
-go install .
+mise use -g github:rin2yh/circe
 ```
+
+### Go install
+
+Requires Go 1.27.3 or later:
+
+```sh
+go install github.com/rin2yh/circe@latest
+```
+
+Ensure your Go binary directory (`$(go env GOPATH)/bin` by default) is on `PATH`.
+To build from a local checkout, run `go build -o circe .` instead.
+
+All installation methods require Git 2.31 or later on `PATH` at runtime.
+Run `circe --version` to verify installation, then run `circe` from the
+repository you want to inspect.
 
 ## Usage
 
