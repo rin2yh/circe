@@ -11,10 +11,8 @@ const botEmail = "49699333+dependabot[bot]@users.noreply.github.com"
 
 func newRepository(t *testing.T) repository {
 	t.Helper()
-	// Keep fixtures independent of the developer's Git identity and signing setup.
 	for _, key := range []string{"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES"} {
 		t.Setenv(key, "")
-		// Git interprets an empty value as a path for some of these variables.
 		if err := os.Unsetenv(key); err != nil {
 			t.Fatal(err)
 		}
@@ -113,7 +111,6 @@ func TestRevisionRanges(t *testing.T) {
 	prod := commitTest(t, r, "build(deps): bump goldmark", "go.mod")
 	gitTest(t, r, "tag", "calendar-release")
 	dev := commitTest(t, r, "build(deps-dev): bump vite", "package.json")
-	// A high version number on an older commit must not win over a closer tag.
 	gitTest(t, r, "tag", "v99.0.0", base)
 	for _, tc := range []struct {
 		rangeArg string
@@ -144,7 +141,6 @@ func TestRevisionRanges(t *testing.T) {
 
 func TestRootAndWorkflowRename(t *testing.T) {
 	r := newRepository(t)
-	// Explicit ranges also work without tags and can include root commits.
 	result, err := Recommend(r.dir, "HEAD")
 	if err != nil || len(result.Changes) != 0 {
 		t.Fatalf("root history: %+v, %v", result, err)
@@ -203,7 +199,6 @@ func TestRepositorySubdirectory(t *testing.T) {
 	gitTest(t, r, "tag", "base")
 	sha := commitTest(t, r, "build(deps): bump goldmark", "go.mod")
 	commitTest(t, r, "build(deps): bump checkout", ".github/workflows/ci.yml")
-	// Running from a subdirectory must inspect paths across the entire repository.
 	r.dir = filepath.Join(r.dir, ".github/workflows")
 	result, err := Recommend(r.dir, "")
 	if err != nil || !result.Recommended || len(result.Changes) != 1 || result.Changes[0].SHA != sha {

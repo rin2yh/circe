@@ -24,10 +24,8 @@ const botEmail = "49699333+dependabot[bot]@users.noreply.github.com"
 
 func newRepository(t *testing.T) repository {
 	t.Helper()
-	// Keep fixtures independent of the developer's Git identity and signing setup.
 	for _, key := range []string{"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES"} {
 		t.Setenv(key, "")
-		// Git interprets an empty value as a path for some of these variables.
 		if err := os.Unsetenv(key); err != nil {
 			t.Fatal(err)
 		}
