@@ -124,7 +124,7 @@ func componentIdentity(component bomComponent) string {
 	if component.PURL == "" {
 		return component.Type + ":" + component.Group + "/" + component.Name
 	}
-	// Keep qualifiers and subpaths as part of identity, but ignore version.
+	// Ignore the version so dependency updates match the same identity.
 	purl, suffix := component.PURL, ""
 	if index := strings.IndexAny(purl, "?#"); index >= 0 {
 		purl, suffix = purl[:index], purl[index:]
@@ -187,7 +187,6 @@ func sortedComponentKeys(before, after map[string]bomComponent) []string {
 	return ordered
 }
 
-// A zero component represents an absent dependency; input components require names.
 func compareComponent(before, after bomComponent) (sbomChange, bool) {
 	var oldVersion, newVersion *bomComponentVersion
 	if before.Name != "" {
