@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-func TestSBOMCLI(t *testing.T) {
+func TestSBOMCLIProductionUpdateRecommendsRelease(t *testing.T) {
 	dir := filepath.Join("internal", "sbom", "testdata", "production-update")
 	for _, format := range []string{"txt", "json"} {
 		t.Run(format, func(t *testing.T) {
@@ -31,9 +31,18 @@ func TestSBOMCLI(t *testing.T) {
 }
 
 func TestSBOMArgumentErrors(t *testing.T) {
-	for _, args := range [][]string{{"sbom"}, {"sbom", "one"}, {"sbom", "one", "two", "three"}} {
-		if err := run(args, &bytes.Buffer{}); err == nil {
-			t.Fatal("expected argument error")
-		}
+	for _, tc := range []struct {
+		name string
+		args []string
+	}{
+		{"no input files returns an argument error", []string{"sbom"}},
+		{"one input file returns an argument error", []string{"sbom", "one"}},
+		{"three input files returns an argument error", []string{"sbom", "one", "two", "three"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if err := run(tc.args, &bytes.Buffer{}); err == nil {
+				t.Fatal("expected argument error")
+			}
+		})
 	}
 }

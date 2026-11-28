@@ -32,16 +32,23 @@ func fixture(t *testing.T, dir, name string) string {
 }
 
 func TestSBOMGolden(t *testing.T) {
-	dirs, err := os.ReadDir("testdata")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, entry := range dirs {
-		if !entry.IsDir() || entry.Name() == "errors" {
-			continue
-		}
-		t.Run(entry.Name(), func(t *testing.T) {
-			dir := filepath.Join("testdata", entry.Name())
+	for _, tc := range []struct {
+		name, directory string
+	}{
+		{"identical dependencies produce no changes and no recommendation", "unchanged"},
+		{"production version update recommends a release", "production-update"},
+		{"excluded dependency version update reports deps-dev without a recommendation", "development-update"},
+		{"adding an optional dependency recommends a release", "addition"},
+		{"removing a production dependency recommends a release", "removal"},
+		{"changing excluded scope to required recommends a release", "promotion"},
+		{"changing required scope to excluded recommends a release", "demotion"},
+		{"adding nested dependencies reports parent and child and recommends a release", "nested"},
+		{"XML and JSON inputs report an excluded dependency update without a recommendation", "xml-json"},
+		{"group and qualified PURL identities report two updates in identity order and recommend a release", "identity-ordering"},
+		{"metadata and component order changes produce no changes and no recommendation", "metadata-and-order-ignored"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := filepath.Join("testdata", tc.directory)
 			before, after := fixture(t, dir, "before"), fixture(t, dir, "after")
 			for _, format := range []string{"txt", "json"} {
 				t.Run(format, func(t *testing.T) {
@@ -57,13 +64,21 @@ func TestSBOMGolden(t *testing.T) {
 }
 
 func TestSBOMErrorGolden(t *testing.T) {
-	dirs, err := os.ReadDir("testdata/errors")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, entry := range dirs {
-		t.Run(entry.Name(), func(t *testing.T) {
-			dir := filepath.Join("testdata/errors", entry.Name())
+	for _, tc := range []struct {
+		name, directory string
+	}{
+		{"malformed JSON returns a JSON decoding error", "malformed-json"},
+		{"null JSON returns a missing CycloneDX header error", "null"},
+		{"empty JSON object returns a missing CycloneDX header error", "empty-object"},
+		{"SPDX format returns an unsupported BOM format error", "wrong-format"},
+		{"XML without a CycloneDX namespace returns an invalid BOM error", "wrong-xml-namespace"},
+		{"unclosed XML returns an XML decoding error", "malformed-xml"},
+		{"component without a name returns a required name error", "missing-name"},
+		{"unknown component scope returns an invalid scope error", "invalid-scope"},
+		{"duplicate component identities return a duplicate identity error", "duplicate-identity"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := filepath.Join("testdata/errors", tc.directory)
 			input := fixture(t, dir, "input")
 			var out bytes.Buffer
 			err := Run(input, "testdata/unchanged/after.json", false, &out)
@@ -78,7 +93,7 @@ func TestSBOMErrorGolden(t *testing.T) {
 	}
 }
 
-func TestMissingFile(t *testing.T) {
+func TestMissingFileReturnsReadError(t *testing.T) {
 	if _, err := readBOM(filepath.Join(t.TempDir(), "missing")); err == nil {
 		t.Fatal("expected missing file error")
 	}
