@@ -116,3 +116,41 @@ For shallow clones, make sure the required tags and history are available locall
 Circe is named after the figure in Greek mythology who advised Odysseus on his
 voyage. The tool offers guidance for a release, while the maintainer makes the
 final decision.
+
+## GitHub Actions
+
+Use `rin2yh/circe` to run the recommendation and expose step outputs. Checkout
+must include tags and full history. The action installs Go using `setup-go` and
+builds circe from the action's own source revision. Linux and macOS runners with
+Bash, Git, and jq are supported.
+
+```yaml
+permissions:
+  contents: read
+
+steps:
+  - uses: actions/checkout@v7.0.1
+    with:
+      fetch-depth: 0
+  - uses: rin2yh/circe@main # Pin a commit SHA in production.
+    id: circe
+  - if: steps.circe.outputs.recommended == 'true'
+    run: echo 'Release recommended.'
+```
+
+The optional `range` input accepts a Git revision expression; without it a
+reachable tag is required. `working-directory` defaults to `.`. Outputs are
+`recommended` (`true` or `false`) and `changes` (a compact JSON array). The action
+also writes a recommendation and change count to the job summary. A negative
+recommendation succeeds; Git or execution errors fail the step. The action does
+not create or merge releases.
+
+To install the CLI without running a recommendation, use the setup action:
+
+```yaml
+- uses: rin2yh/circe/setup@main # Pin a commit SHA in production.
+- run: circe --version
+```
+
+The setup action adds circe to `PATH` for subsequent steps. Both actions build
+from source and require no release downloads or API token.

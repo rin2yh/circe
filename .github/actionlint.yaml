@@ -1,0 +1,6 @@
+# actionlint 1.7.12 does not yet recognize GitHub's same-repository action syntax.
+# gh actions-lock validates these action references instead.
+paths:
+  .github/workflows/ci.yml:
+    ignore:
+      - 'specifying action "\$/[^\"]*" in invalid format because ref is missing'
