@@ -1,6 +1,9 @@
 name: circe release recommendation
 description: Recommend a release from Dependabot changes in local Git history
 inputs:
+  comment:
+    description: Create or update a sticky comment on the current pull request (requires pull-requests write)
+    default: 'false'
   range:
     description: Git revision expression (defaults to the nearest reachable tag through HEAD)
     required: false
@@ -29,3 +32,13 @@ runs:
       env:
         CIRCE_RANGE: ${{ inputs.range }}
       run: bash "$GITHUB_ACTION_PATH/scripts/recommend.sh"
+    - name: Update pull request comment
+      if: inputs.comment == 'true'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        CIRCE_REPOSITORY: ${{ github.repository }}
+        CIRCE_PR_NUMBER: ${{ github.event.pull_request.number }}
+        CIRCE_RECOMMENDED: ${{ steps.recommend.outputs.recommended }}
+        CIRCE_CHANGES: ${{ steps.recommend.outputs.changes }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/comment.sh"

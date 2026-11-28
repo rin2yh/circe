@@ -154,3 +154,35 @@ To install the CLI without running a recommendation, use the setup action:
 
 The setup action adds circe to `PATH` for subsequent steps. Both actions build
 from source and require no release downloads or API token.
+
+For a sticky pull request comment, set `comment: 'true'` and grant the calling
+job `pull-requests: write`. The action creates one bot comment and updates it on
+subsequent runs. This option requires a `pull_request` event and GitHub CLI on
+`PATH` (provided by GitHub-hosted Linux runners). Serialize runs for each PR
+with workflow concurrency to avoid competing updates. Fork PRs and Dependabot
+PRs normally have read-only tokens; enable commenting only for trusted PRs.
+
+For example, run only on tagpr release PRs:
+
+```yaml
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, labeled]
+permissions:
+  contents: read
+  pull-requests: write
+concurrency:
+  group: circe-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+jobs:
+  recommend:
+    if: contains(github.event.pull_request.labels.*.name, 'tagpr')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: rin2yh/circe@main
+        with:
+          comment: 'true'
+```
