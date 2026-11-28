@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-func assertSBOMGolden(t *testing.T, path, got string) {
+func assertGolden(t *testing.T, path, got string) {
 	t.Helper()
 	want, err := os.ReadFile(path)
 	if err != nil {
@@ -19,7 +19,7 @@ func assertSBOMGolden(t *testing.T, path, got string) {
 	}
 }
 
-func sbomFixture(t *testing.T, dir, name string) string {
+func fixture(t *testing.T, dir, name string) string {
 	t.Helper()
 	paths, err := filepath.Glob(filepath.Join(dir, name+".*"))
 	if err != nil {
@@ -32,7 +32,7 @@ func sbomFixture(t *testing.T, dir, name string) string {
 }
 
 func TestSBOMGolden(t *testing.T) {
-	dirs, err := os.ReadDir("testdata/sbom")
+	dirs, err := os.ReadDir("testdata")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -41,8 +41,8 @@ func TestSBOMGolden(t *testing.T) {
 			continue
 		}
 		t.Run(entry.Name(), func(t *testing.T) {
-			dir := filepath.Join("testdata/sbom", entry.Name())
-			before, after := sbomFixture(t, dir, "before"), sbomFixture(t, dir, "after")
+			dir := filepath.Join("testdata", entry.Name())
+			before, after := fixture(t, dir, "before"), fixture(t, dir, "after")
 			for _, format := range []string{"txt", "json"} {
 				t.Run(format, func(t *testing.T) {
 					args := []string{"sbom", before, after}
@@ -53,7 +53,7 @@ func TestSBOMGolden(t *testing.T) {
 					if err := run(args, &out); err != nil {
 						t.Fatal(err)
 					}
-					assertSBOMGolden(t, filepath.Join(dir, "output."+format+".golden"), out.String())
+					assertGolden(t, filepath.Join(dir, "output."+format+".golden"), out.String())
 				})
 			}
 		})
@@ -61,23 +61,23 @@ func TestSBOMGolden(t *testing.T) {
 }
 
 func TestSBOMErrorGolden(t *testing.T) {
-	dirs, err := os.ReadDir("testdata/sbom/errors")
+	dirs, err := os.ReadDir("testdata/errors")
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, entry := range dirs {
 		t.Run(entry.Name(), func(t *testing.T) {
-			dir := filepath.Join("testdata/sbom/errors", entry.Name())
-			input := sbomFixture(t, dir, "input")
+			dir := filepath.Join("testdata/errors", entry.Name())
+			input := fixture(t, dir, "input")
 			var out bytes.Buffer
-			err := run([]string{"sbom", input, "testdata/sbom/unchanged/after.json"}, &out)
+			err := run([]string{"sbom", input, "testdata/unchanged/after.json"}, &out)
 			if err == nil {
 				t.Fatal("expected error")
 			}
 			if out.Len() != 0 {
 				t.Fatalf("unexpected output on error: %s", out.String())
 			}
-			assertSBOMGolden(t, filepath.Join(dir, "error.golden"), strings.ReplaceAll(err.Error(), input, "<input>")+"\n")
+			assertGolden(t, filepath.Join(dir, "error.golden"), strings.ReplaceAll(err.Error(), input, "<input>")+"\n")
 		})
 	}
 }
