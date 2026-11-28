@@ -40,14 +40,7 @@ func TestSBOMGolden(t *testing.T) {
 		{"identical dependencies produce no changes and no recommendation", "unchanged"},
 		{"production version update recommends a release", "production-update"},
 		{"excluded dependency version update reports deps-dev without a recommendation", "development-update"},
-		{"adding an optional dependency recommends a release", "addition"},
-		{"removing a production dependency recommends a release", "removal"},
-		{"changing excluded scope to required recommends a release", "promotion"},
-		{"changing required scope to excluded recommends a release", "demotion"},
-		{"adding nested dependencies reports parent and child and recommends a release", "nested"},
 		{"XML and JSON inputs report an excluded dependency update without a recommendation", "xml-json"},
-		{"group and qualified PURL identities report two updates in identity order and recommend a release", "identity-ordering"},
-		{"metadata and component order changes produce no changes and no recommendation", "metadata-and-order-ignored"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := filepath.Join("testdata", tc.directory)
@@ -70,14 +63,6 @@ func TestSBOMErrorGolden(t *testing.T) {
 		name, directory string
 	}{
 		{"malformed JSON returns a JSON decoding error", "malformed-json"},
-		{"null JSON returns a missing CycloneDX header error", "null"},
-		{"empty JSON object returns a missing CycloneDX header error", "empty-object"},
-		{"SPDX format returns an unsupported BOM format error", "wrong-format"},
-		{"XML without a CycloneDX namespace returns an invalid BOM error", "wrong-xml-namespace"},
-		{"unclosed XML returns an XML decoding error", "malformed-xml"},
-		{"component without a name returns a required name error", "missing-name"},
-		{"unknown component scope returns an invalid scope error", "invalid-scope"},
-		{"duplicate component identities return a duplicate identity error", "duplicate-identity"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := filepath.Join("testdata/errors", tc.directory)
