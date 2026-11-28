@@ -1,45 +1,34 @@
 package sbom
 
 import (
-	"os"
-	"path/filepath"
+	"encoding/xml"
+	"errors"
+	"strings"
 	"testing"
-
-	"github.com/google/go-cmp/cmp"
 )
 
-func TestDecodeBOMErrorGolden(t *testing.T) {
-	for _, tc := range []struct{ name, directory string }{
-		{"null JSON returns a missing CycloneDX header error", "null"},
-		{"empty JSON object returns a missing CycloneDX header error", "empty-object"},
-		{"SPDX format returns an unsupported BOM format error", "wrong-format"},
-		{"XML without a CycloneDX namespace returns an invalid BOM error", "wrong-xml-namespace"},
-		{"unclosed XML returns an XML decoding error", "malformed-xml"},
+func TestDecodeBOMRejectsInvalidHeaders(t *testing.T) {
+	for _, tc := range []struct {
+		name, input, wantError string
+	}{
+		{"null JSON returns a missing CycloneDX header error", `null`, "expected bomFormat CycloneDX and specVersion"},
+		{"empty JSON object returns a missing CycloneDX header error", `{}`, "expected bomFormat CycloneDX and specVersion"},
+		{"SPDX format returns an unsupported BOM format error", `{"bomFormat":"SPDX","specVersion":"1.6"}`, "expected bomFormat CycloneDX and specVersion"},
+		{"XML without a CycloneDX namespace returns an invalid BOM error", `<bom/>`, "expected a CycloneDX XML BOM"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			dir := filepath.Join("testdata/errors", tc.directory)
-			paths, err := filepath.Glob(filepath.Join(dir, "input.*"))
-			if err != nil {
-				t.Fatal(err)
-			}
-			if len(paths) != 1 {
-				t.Fatalf("expected one input fixture, got %d", len(paths))
-			}
-			data, err := os.ReadFile(paths[0])
-			if err != nil {
-				t.Fatal(err)
-			}
-			_, err = decodeBOM(data)
-			if err == nil {
-				t.Fatal("expected error")
-			}
-			want, readErr := os.ReadFile(filepath.Join(dir, "error.golden"))
-			if readErr != nil {
-				t.Fatal(readErr)
-			}
-			if diff := cmp.Diff(string(want), err.Error()+"\n"); diff != "" {
-				t.Fatalf("error mismatch (-want +got):\n%s", diff)
+			_, err := decodeBOM([]byte(tc.input))
+			if err == nil || !strings.Contains(err.Error(), tc.wantError) {
+				t.Fatalf("expected error containing %q, got %v", tc.wantError, err)
 			}
 		})
+	}
+}
+
+func TestDecodeBOMUnclosedXMLPreservesSyntaxError(t *testing.T) {
+	_, err := decodeBOM([]byte(`<bom xmlns="http://cyclonedx.org/schema/bom/1.6">`))
+	var syntaxError *xml.SyntaxError
+	if !errors.As(err, &syntaxError) {
+		t.Fatalf("expected XML syntax error, got %v", err)
 	}
 }

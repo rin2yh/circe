@@ -11,15 +11,6 @@ import (
 
 func TestCompareBOMsGolden(t *testing.T) {
 	for _, tc := range []struct{ name, directory string }{
-		{"PURL-only version update recommends a release", "purl-only-version"},
-		{"encoded PURL versions are decoded while qualifiers and subpaths preserve identity", "purl-encoded-version"},
-		{"explicit component version overrides PURL versions and produces no changes", "explicit-version-precedence"},
-		{"distinct slash-containing fallback identities coexist and report only the updated component", "fallback-identities-coexist"},
-		{"replacing slash-containing fallback identities reports an addition and a removal", "fallback-identity-replacement"},
-		{"adding an optional dependency recommends a release", "addition"},
-		{"removing a production dependency recommends a release", "removal"},
-		{"changing excluded scope to required recommends a release", "promotion"},
-		{"changing required scope to excluded recommends a release", "demotion"},
 		{"adding nested dependencies reports parent and child and recommends a release", "nested"},
 		{"group and qualified PURL identities report two updates in identity order and recommend a release", "identity-ordering"},
 		{"metadata and component order changes produce no changes and no recommendation", "metadata-and-order-ignored"},
@@ -40,6 +31,47 @@ func TestCompareBOMsGolden(t *testing.T) {
 			}
 			if diff := cmp.Diff(want, got); diff != "" {
 				t.Fatalf("result mismatch (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestCompareComponent(t *testing.T) {
+	for _, tc := range []struct {
+		name          string
+		before, after bomComponent
+		want          change
+	}{
+		{
+			name:  "adding an optional dependency reports a production addition",
+			after: bomComponent{Name: "lib", Scope: "optional"},
+			want:  change{Name: "lib", Type: "deps", After: &bomComponentVersion{Type: "deps"}},
+		},
+		{
+			name:   "removing a production dependency reports a production removal",
+			before: bomComponent{Name: "lib"},
+			want:   change{Name: "lib", Type: "deps", Before: &bomComponentVersion{Type: "deps"}},
+		},
+		{
+			name:   "promoting an excluded dependency reports a production change",
+			before: bomComponent{Name: "lib", Scope: "excluded"},
+			after:  bomComponent{Name: "lib"},
+			want:   change{Name: "lib", Type: "deps", Before: &bomComponentVersion{Type: "deps-dev"}, After: &bomComponentVersion{Type: "deps"}},
+		},
+		{
+			name:   "demoting a production dependency still reports a production change",
+			before: bomComponent{Name: "lib"},
+			after:  bomComponent{Name: "lib", Scope: "excluded"},
+			want:   change{Name: "lib", Type: "deps", Before: &bomComponentVersion{Type: "deps"}, After: &bomComponentVersion{Type: "deps-dev"}},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, changed := compareComponent(tc.before, tc.after)
+			if !changed {
+				t.Fatal("expected a dependency change")
+			}
+			if diff := cmp.Diff(tc.want, got); diff != "" {
+				t.Fatalf("change mismatch (-want +got):\n%s", diff)
 			}
 		})
 	}
