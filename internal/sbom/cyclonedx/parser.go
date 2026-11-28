@@ -1,4 +1,4 @@
-package sbom
+package cyclonedx
 
 import (
 	"bytes"
@@ -8,8 +8,6 @@ import (
 	"strings"
 )
 
-type parser struct{}
-
 type bomDocument struct {
 	XMLName     xml.Name       `json:"-"`
 	Format      string         `json:"bomFormat"`
@@ -17,7 +15,7 @@ type bomDocument struct {
 	Components  []bomComponent `json:"components" xml:"components>component"`
 }
 
-func (p parser) parse(data []byte) (bomDocument, error) {
+func (p Parser) parseDocument(data []byte) (bomDocument, error) {
 	data = bytes.TrimSpace(data)
 	if len(data) > 0 && data[0] == '<' {
 		return p.parseXML(data)
@@ -25,7 +23,7 @@ func (p parser) parse(data []byte) (bomDocument, error) {
 	return p.parseJSON(data)
 }
 
-func (parser) parseXML(data []byte) (bomDocument, error) {
+func (Parser) parseXML(data []byte) (bomDocument, error) {
 	var doc bomDocument
 	if err := xml.Unmarshal(data, &doc); err != nil {
 		return doc, fmt.Errorf("decode CycloneDX XML: %w", err)
@@ -36,7 +34,7 @@ func (parser) parseXML(data []byte) (bomDocument, error) {
 	return doc, nil
 }
 
-func (parser) parseJSON(data []byte) (bomDocument, error) {
+func (Parser) parseJSON(data []byte) (bomDocument, error) {
 	var doc bomDocument
 	if err := json.Unmarshal(data, &doc); err != nil {
 		return doc, fmt.Errorf("decode CycloneDX JSON: %w", err)

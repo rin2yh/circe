@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
+
+	"github.com/rin2yh/circe/internal/sbom/dependency"
 )
 
 func TestCompareBOMsGolden(t *testing.T) {
@@ -39,13 +41,13 @@ func TestCompareBOMsGolden(t *testing.T) {
 func TestCompareComponent(t *testing.T) {
 	for _, tc := range []struct {
 		name          string
-		before, after bomComponent
+		before, after dependency.Component
 		want          change
 	}{
-		{name: "adding an optional dependency reports a production addition", after: bomComponent{Name: "lib", Scope: "optional"}, want: change{Name: "lib", Type: "deps", After: &bomComponentVersion{Type: "deps"}}},
-		{name: "removing a production dependency reports a production removal", before: bomComponent{Name: "lib"}, want: change{Name: "lib", Type: "deps", Before: &bomComponentVersion{Type: "deps"}}},
-		{name: "promoting an excluded dependency reports a production change", before: bomComponent{Name: "lib", Scope: "excluded"}, after: bomComponent{Name: "lib"}, want: change{Name: "lib", Type: "deps", Before: &bomComponentVersion{Type: "deps-dev"}, After: &bomComponentVersion{Type: "deps"}}},
-		{name: "demoting a production dependency still reports a production change", before: bomComponent{Name: "lib"}, after: bomComponent{Name: "lib", Scope: "excluded"}, want: change{Name: "lib", Type: "deps", Before: &bomComponentVersion{Type: "deps"}, After: &bomComponentVersion{Type: "deps-dev"}}},
+		{name: "adding a production dependency reports a production addition", after: dependency.Component{Name: "lib", Type: "deps"}, want: change{Name: "lib", Type: "deps", After: &componentVersion{Type: "deps"}}},
+		{name: "removing a production dependency reports a production removal", before: dependency.Component{Name: "lib", Type: "deps"}, want: change{Name: "lib", Type: "deps", Before: &componentVersion{Type: "deps"}}},
+		{name: "promoting a development dependency reports a production change", before: dependency.Component{Name: "lib", Type: "deps-dev"}, after: dependency.Component{Name: "lib", Type: "deps"}, want: change{Name: "lib", Type: "deps", Before: &componentVersion{Type: "deps-dev"}, After: &componentVersion{Type: "deps"}}},
+		{name: "demoting a production dependency still reports a production change", before: dependency.Component{Name: "lib", Type: "deps"}, after: dependency.Component{Name: "lib", Type: "deps-dev"}, want: change{Name: "lib", Type: "deps", Before: &componentVersion{Type: "deps"}, After: &componentVersion{Type: "deps-dev"}}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got, changed := compareComponent(tc.before, tc.after)

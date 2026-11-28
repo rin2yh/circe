@@ -1,9 +1,11 @@
-package sbom
+package cyclonedx
 
 import (
 	"fmt"
 	"net/url"
 	"strings"
+
+	"github.com/rin2yh/circe/internal/sbom/dependency"
 )
 
 type bomComponent struct {
@@ -16,12 +18,7 @@ type bomComponent struct {
 	Components []bomComponent `json:"components" xml:"components>component"`
 }
 
-type bomComponentVersion struct {
-	Version string `json:"version"`
-	Type    string `json:"type"`
-}
-
-func collectComponents(items []bomComponent, components map[string]bomComponent) error {
+func collectComponents(items []bomComponent, components map[string]dependency.Component) error {
 	for _, component := range items {
 		if err := validateComponent(component); err != nil {
 			return err
@@ -30,7 +27,7 @@ func collectComponents(items []bomComponent, components map[string]bomComponent)
 		if _, exists := components[key]; exists {
 			return fmt.Errorf("duplicate component identity %q", key)
 		}
-		components[key] = component
+		components[key] = normalizeComponent(component)
 		if err := collectComponents(component.Components, components); err != nil {
 			return err
 		}
@@ -76,7 +73,7 @@ func splitPURLVersion(value string) (string, string) {
 	return purl + suffix, version
 }
 
-func classifyComponentVersion(c bomComponent) *bomComponentVersion {
+func normalizeComponent(c bomComponent) dependency.Component {
 	kind := "deps"
 	if c.Scope == "excluded" {
 		kind = "deps-dev"
@@ -85,5 +82,9 @@ func classifyComponentVersion(c bomComponent) *bomComponentVersion {
 	if version == "" {
 		_, version = splitPURLVersion(c.PURL)
 	}
-	return &bomComponentVersion{Version: version, Type: kind}
+	name := c.Name
+	if c.Group != "" {
+		name = c.Group + "/" + name
+	}
+	return dependency.Component{Name: name, Version: version, Type: kind}
 }

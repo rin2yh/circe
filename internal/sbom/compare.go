@@ -2,13 +2,20 @@ package sbom
 
 import (
 	"sort"
+
+	"github.com/rin2yh/circe/internal/sbom/dependency"
 )
 
+type componentVersion struct {
+	Version string `json:"version"`
+	Type    string `json:"type"`
+}
+
 type change struct {
-	Name   string               `json:"name"`
-	Type   string               `json:"type"`
-	Before *bomComponentVersion `json:"before"`
-	After  *bomComponentVersion `json:"after"`
+	Name   string            `json:"name"`
+	Type   string            `json:"type"`
+	Before *componentVersion `json:"before"`
+	After  *componentVersion `json:"after"`
 }
 
 type result struct {
@@ -29,7 +36,7 @@ func compareBOMs(beforePath, afterPath string) (result, error) {
 	return compareComponents(before, after), nil
 }
 
-func compareComponents(before, after map[string]bomComponent) result {
+func compareComponents(before, after map[string]dependency.Component) result {
 	result := result{Changes: make([]change, 0)}
 	for _, key := range collectSortedComponentKeys(before, after) {
 		change, changed := compareComponent(before[key], after[key])
@@ -44,7 +51,7 @@ func compareComponents(before, after map[string]bomComponent) result {
 	return result
 }
 
-func collectSortedComponentKeys(before, after map[string]bomComponent) []string {
+func collectSortedComponentKeys(before, after map[string]dependency.Component) []string {
 	keys := make(map[string]bool)
 	for key := range before {
 		keys[key] = true
@@ -60,13 +67,13 @@ func collectSortedComponentKeys(before, after map[string]bomComponent) []string 
 	return ordered
 }
 
-func compareComponent(before, after bomComponent) (change, bool) {
-	var oldVersion, newVersion *bomComponentVersion
+func compareComponent(before, after dependency.Component) (change, bool) {
+	var oldVersion, newVersion *componentVersion
 	if before.Name != "" {
-		oldVersion = classifyComponentVersion(before)
+		oldVersion = &componentVersion{Version: before.Version, Type: before.Type}
 	}
 	if after.Name != "" {
-		newVersion = classifyComponentVersion(after)
+		newVersion = &componentVersion{Version: after.Version, Type: after.Type}
 	}
 	if oldVersion != nil && newVersion != nil && *oldVersion == *newVersion {
 		return change{}, false
@@ -75,13 +82,9 @@ func compareComponent(before, after bomComponent) (change, bool) {
 	if component.Name == "" {
 		component = before
 	}
-	name := component.Name
-	if component.Group != "" {
-		name = component.Group + "/" + name
-	}
 	kind := "deps-dev"
 	if (oldVersion != nil && oldVersion.Type == "deps") || (newVersion != nil && newVersion.Type == "deps") {
 		kind = "deps"
 	}
-	return change{Name: name, Type: kind, Before: oldVersion, After: newVersion}, true
+	return change{Name: component.Name, Type: kind, Before: oldVersion, After: newVersion}, true
 }

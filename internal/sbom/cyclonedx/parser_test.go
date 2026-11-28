@@ -1,4 +1,4 @@
-package sbom
+package cyclonedx
 
 import (
 	"encoding/xml"
@@ -17,7 +17,7 @@ func TestParserParseRejectsInvalidHeaders(t *testing.T) {
 		{"XML without a CycloneDX namespace returns an invalid BOM error", `<bom/>`, "expected a CycloneDX XML BOM"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			_, err := (parser{}).parse([]byte(tc.input))
+			_, err := (Parser{}).parseDocument([]byte(tc.input))
 			if err == nil || !strings.Contains(err.Error(), tc.wantError) {
 				t.Fatalf("expected error containing %q, got %v", tc.wantError, err)
 			}
@@ -26,7 +26,7 @@ func TestParserParseRejectsInvalidHeaders(t *testing.T) {
 }
 
 func TestParserParseUnclosedXMLPreservesSyntaxError(t *testing.T) {
-	_, err := (parser{}).parse([]byte(`<bom xmlns="http://cyclonedx.org/schema/bom/1.6">`))
+	_, err := (Parser{}).parseDocument([]byte(`<bom xmlns="http://cyclonedx.org/schema/bom/1.6">`))
 	var syntaxError *xml.SyntaxError
 	if !errors.As(err, &syntaxError) {
 		t.Fatalf("expected XML syntax error, got %v", err)

@@ -24,7 +24,7 @@ func writeText(out io.Writer, result result) error {
 	return err
 }
 
-func formatComponentVersion(version *bomComponentVersion) string {
+func formatComponentVersion(version *componentVersion) string {
 	if version == nil {
 		return "(absent)"
 	}

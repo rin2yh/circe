@@ -1,28 +1,30 @@
-package sbom
+package cyclonedx
 
 import (
 	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
+
+	"github.com/rin2yh/circe/internal/sbom/dependency"
 )
 
-func TestClassifyComponentVersion(t *testing.T) {
+func TestNormalizeComponent(t *testing.T) {
 	for _, tc := range []struct {
 		name  string
 		input bomComponent
-		want  bomComponentVersion
+		want  dependency.Component
 	}{
-		{"PURL-only version is used as a production version", bomComponent{PURL: "pkg:npm/lib@2"}, bomComponentVersion{Version: "2", Type: "deps"}},
-		{"percent-encoded PURL version is decoded without qualifiers or subpath", bomComponent{PURL: "pkg:npm/lib@2%2Bbuild?arch=x#src"}, bomComponentVersion{Version: "2+build", Type: "deps"}},
-		{"explicit version takes precedence over the PURL version", bomComponent{Version: "3", PURL: "pkg:npm/lib@2"}, bomComponentVersion{Version: "3", Type: "deps"}},
-		{"missing component and PURL versions leave the version empty", bomComponent{}, bomComponentVersion{Type: "deps"}},
-		{"excluded scope produces a development dependency", bomComponent{Version: "1", Scope: "excluded"}, bomComponentVersion{Version: "1", Type: "deps-dev"}},
-		{"required scope produces a production dependency", bomComponent{Version: "1", Scope: "required"}, bomComponentVersion{Version: "1", Type: "deps"}},
-		{"optional scope produces a production dependency", bomComponent{Version: "1", Scope: "optional"}, bomComponentVersion{Version: "1", Type: "deps"}},
+		{"PURL-only version is used as a production version", bomComponent{PURL: "pkg:npm/lib@2"}, dependency.Component{Version: "2", Type: "deps"}},
+		{"percent-encoded PURL version is decoded without qualifiers or subpath", bomComponent{PURL: "pkg:npm/lib@2%2Bbuild?arch=x#src"}, dependency.Component{Version: "2+build", Type: "deps"}},
+		{"explicit version takes precedence over the PURL version", bomComponent{Version: "3", PURL: "pkg:npm/lib@2"}, dependency.Component{Version: "3", Type: "deps"}},
+		{"missing component and PURL versions leave the version empty", bomComponent{}, dependency.Component{Type: "deps"}},
+		{"excluded scope produces a development dependency", bomComponent{Version: "1", Scope: "excluded"}, dependency.Component{Version: "1", Type: "deps-dev"}},
+		{"required scope produces a production dependency", bomComponent{Version: "1", Scope: "required"}, dependency.Component{Version: "1", Type: "deps"}},
+		{"optional scope produces a production dependency", bomComponent{Version: "1", Scope: "optional"}, dependency.Component{Version: "1", Type: "deps"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			if diff := cmp.Diff(&tc.want, classifyComponentVersion(tc.input)); diff != "" {
+			if diff := cmp.Diff(tc.want, normalizeComponent(tc.input)); diff != "" {
 				t.Fatalf("version mismatch (-want +got):\n%s", diff)
 			}
 		})
@@ -61,7 +63,7 @@ func TestCollectComponentsRejectsInvalidComponents(t *testing.T) {
 		{"duplicate identities return a duplicate identity error", []bomComponent{{Name: "a"}, {Name: "a"}}, "duplicate component identity"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			err := collectComponents(tc.input, make(map[string]bomComponent))
+			err := collectComponents(tc.input, make(map[string]dependency.Component))
 			if err == nil || !strings.Contains(err.Error(), tc.wantError) {
 				t.Fatalf("expected error containing %q, got %v", tc.wantError, err)
 			}
