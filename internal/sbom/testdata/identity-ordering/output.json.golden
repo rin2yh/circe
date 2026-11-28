@@ -1,0 +1,29 @@
+{
+  "recommended": true,
+  "changes": [
+    {
+      "name": "two/a",
+      "type": "deps",
+      "before": {
+        "version": "1",
+        "type": "deps"
+      },
+      "after": {
+        "version": "2",
+        "type": "deps"
+      }
+    },
+    {
+      "name": "z",
+      "type": "deps",
+      "before": {
+        "version": "1",
+        "type": "deps"
+      },
+      "after": {
+        "version": "2",
+        "type": "deps"
+      }
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "components": [
+    {
+      "name": "parent",
+      "components": [
+        {
+          "name": "child",
+          "scope": "excluded"
+        }
+      ]
+    }
+  ]
+}

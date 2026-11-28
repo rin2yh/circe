@@ -1,4 +1,4 @@
-package recommend
+package recommend_test
 
 import (
 	"os"
@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/rin2yh/circe/internal/recommend"
 	"github.com/rin2yh/circe/internal/testgit"
 )
 
@@ -33,7 +34,7 @@ func TestRecommendation(t *testing.T) {
 			r.Git(t, "tag", "2026.11.26")
 			t.Setenv("GIT_AUTHOR_EMAIL", tc.email)
 			sha := r.Commit(t, tc.subject, tc.paths...)
-			result, err := Recommend(r.Dir, "")
+			result, err := recommend.Recommend(r.Dir, "")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -59,7 +60,7 @@ func TestRecommendation(t *testing.T) {
 
 func TestRevisionRanges(t *testing.T) {
 	r := testgit.New(t)
-	if _, err := Recommend(r.Dir, ""); err == nil {
+	if _, err := recommend.Recommend(r.Dir, ""); err == nil {
 		t.Fatal("expected missing tag error")
 	}
 	base := r.Git(t, "rev-parse", "HEAD")
@@ -76,7 +77,7 @@ func TestRevisionRanges(t *testing.T) {
 		{base + "...HEAD", []string{dev, prod}},
 		{"HEAD..HEAD", nil},
 	} {
-		result, err := Recommend(r.Dir, tc.rangeArg)
+		result, err := recommend.Recommend(r.Dir, tc.rangeArg)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -89,14 +90,14 @@ func TestRevisionRanges(t *testing.T) {
 			}
 		}
 	}
-	if _, err := Recommend(r.Dir, "missing..HEAD"); err == nil {
+	if _, err := recommend.Recommend(r.Dir, "missing..HEAD"); err == nil {
 		t.Fatal("expected invalid revision error")
 	}
 }
 
 func TestRootAndWorkflowRename(t *testing.T) {
 	r := testgit.New(t)
-	result, err := Recommend(r.Dir, "HEAD")
+	result, err := recommend.Recommend(r.Dir, "HEAD")
 	if err != nil || len(result.Changes) != 0 {
 		t.Fatalf("root history: %+v, %v", result, err)
 	}
@@ -107,7 +108,7 @@ func TestRootAndWorkflowRename(t *testing.T) {
 	}
 	r.Git(t, "mv", "dependency.yml", ".github/workflows/dependency.yml")
 	r.Git(t, "commit", "-m", "build(deps): move dependency")
-	result, err = Recommend(r.Dir, "")
+	result, err = recommend.Recommend(r.Dir, "")
 	if err != nil || !result.Recommended {
 		t.Fatalf("rename must include deleted source path: %+v, %v", result, err)
 	}
@@ -120,7 +121,7 @@ func TestWorkflowMerge(t *testing.T) {
 	r.Commit(t, "ci: update workflow", ".github/workflows/ci.yml")
 	r.Git(t, "checkout", "main")
 	r.Git(t, "merge", "--no-ff", "update", "-m", "build(deps): bump action")
-	result, err := Recommend(r.Dir, "")
+	result, err := recommend.Recommend(r.Dir, "")
 	if err != nil || len(result.Changes) != 0 {
 		t.Fatalf("workflow merge should be excluded: %+v, %v", result, err)
 	}
@@ -134,7 +135,7 @@ func TestAnnotatedAndUnreachableTags(t *testing.T) {
 	r.Git(t, "tag", "unreachable-release")
 	r.Git(t, "checkout", "main")
 	sha := r.Commit(t, "build(deps): bump goldmark", "go.mod")
-	result, err := Recommend(r.Dir, "")
+	result, err := recommend.Recommend(r.Dir, "")
 	if err != nil || len(result.Changes) != 1 || result.Changes[0].SHA != sha {
 		t.Fatalf("reachable annotated tag: %+v, %v", result, err)
 	}
@@ -143,7 +144,7 @@ func TestAnnotatedAndUnreachableTags(t *testing.T) {
 func TestRootDependency(t *testing.T) {
 	r := testgit.New(t)
 	r.Git(t, "commit", "--amend", "-m", "build(deps): add dependency")
-	result, err := Recommend(r.Dir, "HEAD")
+	result, err := recommend.Recommend(r.Dir, "HEAD")
 	if err != nil || !result.Recommended || len(result.Changes) != 1 {
 		t.Fatalf("root dependency: %+v, %v", result, err)
 	}
@@ -155,7 +156,7 @@ func TestRepositorySubdirectory(t *testing.T) {
 	sha := r.Commit(t, "build(deps): bump goldmark", "go.mod")
 	r.Commit(t, "build(deps): bump checkout", ".github/workflows/ci.yml")
 	r.Dir = filepath.Join(r.Dir, ".github/workflows")
-	result, err := Recommend(r.Dir, "")
+	result, err := recommend.Recommend(r.Dir, "")
 	if err != nil || !result.Recommended || len(result.Changes) != 1 || result.Changes[0].SHA != sha {
 		t.Fatalf("subdirectory result: %+v, %v", result, err)
 	}

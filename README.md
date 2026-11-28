@@ -9,14 +9,17 @@ when at least one production dependency update is found.
 circe does not choose version numbers, create releases, or call external APIs.
 It works alongside tagpr or any other release process that uses Git tags.
 
+## Supported environment
+
+Support is currently limited to GitHub Actions Ubuntu runners on Linux amd64.
+
 ## Installation
 
 ### Pre-built binaries
 
-Download an archive for your platform from
+Download the Linux amd64 archive from
 [GitHub Releases](https://github.com/rin2yh/circe/releases/latest).
-Archives are available for macOS, Linux, and Windows on amd64 and arm64.
-Extract the archive and place `circe` (`circe.exe` on Windows) on your `PATH`.
+Extract the archive and place `circe` on your `PATH`.
 Each release includes `checksums.txt` for verifying downloads.
 
 With [mise](https://mise.jdx.dev/), install the latest release globally:
@@ -37,18 +40,21 @@ Ensure your Go binary directory (`$(go env GOPATH)/bin` by default) is on `PATH`
 To build from a local checkout, run `go build -o circe .` instead.
 
 All installation methods require Git 2.31 or later on `PATH` at runtime.
-Run `circe --version` to verify installation, then run `circe` from the
+Run `circe --version` to verify installation, then run `circe git` from the
 repository you want to inspect.
 
 ## Usage
 
 ```sh
-circe
-circe v0.4.0..HEAD
-circe 2026.11.26..HEAD
-circe --json
-circe v0.4.0..HEAD --json
+circe git
+circe git v0.4.0..HEAD
+circe git 2026.11.26..HEAD
+circe git --json
+circe git v0.4.0..HEAD --json
 ```
+
+Git-based recommendations use the `git` subcommand. Running `circe` without a
+command displays help.
 
 The default range starts after the nearest tag reachable from `HEAD`, as selected
 by `git describe --tags --abbrev=0 HEAD`, and ends at `HEAD`. Lightweight and
@@ -80,7 +86,7 @@ Each JSON change contains `sha`, `type` (`deps` or `deps-dev`), and `message`
 
 Exit status is `0` for a completed decision, whether or not a release is
 recommended, and `1` for execution errors. Results go to stdout; errors go to
-stderr. Use `circe --help` for a usage summary.
+stderr. Use `circe git --help` for a Git usage summary.
 
 Use `circe --version` to print the version and build revision.
 
@@ -119,10 +125,10 @@ final decision.
 
 ## GitHub Actions
 
-Use `rin2yh/circe` to run the recommendation and expose step outputs. Checkout
+Use `rin2yh/circe` to run `circe git` and expose step outputs. Checkout
 must include tags and full history. The action installs Go using `setup-go` and
-builds circe from the action's own source revision. Linux and macOS runners with
-Bash, Git, and jq are supported.
+builds circe from the action's own source revision. Ubuntu runners on Linux amd64
+with Bash, Git, and jq are supported.
 
 ```yaml
 permissions:
