@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-args=(--json)
+args=(git --json)
 if [[ -n "${CIRCE_RANGE:-}" ]]; then
   args+=("$CIRCE_RANGE")
 fi
