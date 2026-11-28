@@ -1,4 +1,4 @@
-package recommend
+package main_test
 
 import (
 	"bytes"
@@ -8,6 +8,9 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/rin2yh/circe/internal/recommend"
+	"github.com/rin2yh/circe/internal/testgit"
 )
 
 func runCLI(t *testing.T, binary, dir string, args ...string) (string, string, int) {
@@ -33,7 +36,6 @@ func TestCLI(t *testing.T) {
 		binary += ".exe"
 	}
 	build := exec.Command("go", "build", "-o", binary, ".")
-	build.Dir = filepath.Join("..", "..")
 	if output, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("build: %s: %v", output, err)
 	}
@@ -59,8 +61,8 @@ func TestCLI(t *testing.T) {
 	})
 
 	t.Run("repository", func(t *testing.T) {
-		r := newRepository(t)
-		gitTest(t, r, "tag", "base")
+		r := testgit.New(t)
+		r.Git(t, "tag", "base")
 		for _, tc := range []struct {
 			name string
 			args []string
@@ -70,19 +72,19 @@ func TestCLI(t *testing.T) {
 			{"empty text", nil, "No release recommended.\n"},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
-				stdout, stderr, code := runCLI(t, binary, r.dir, tc.args...)
+				stdout, stderr, code := runCLI(t, binary, r.Dir, tc.args...)
 				if code != 0 || stdout != tc.want || stderr != "" {
 					t.Fatalf("stdout=%q stderr=%q exit=%d, want %q", stdout, stderr, code, tc.want)
 				}
 			})
 		}
-		sha := commitTest(t, r, "build(deps): bump goldmark (#244)", "go.mod")
+		sha := r.Commit(t, "build(deps): bump goldmark (#244)", "go.mod")
 		for _, args := range [][]string{{"base..HEAD", "--json"}, {"--json", "base..HEAD"}} {
-			stdout, stderr, code := runCLI(t, binary, r.dir, args...)
+			stdout, stderr, code := runCLI(t, binary, r.Dir, args...)
 			if code != 0 || stderr != "" {
 				t.Fatalf("args %q: stdout=%q stderr=%q exit=%d", args, stdout, stderr, code)
 			}
-			var result Result
+			var result recommend.Result
 			if err := json.Unmarshal([]byte(stdout), &result); err != nil {
 				t.Fatal(err)
 			}
@@ -97,14 +99,14 @@ func TestCLI(t *testing.T) {
 				t.Fatalf("unexpected JSON fields: %s", stdout)
 			}
 		}
-		short := gitTest(t, r, "rev-parse", "--short", sha)
+		short := r.Git(t, "rev-parse", "--short", sha)
 		want := short + "  deps      build(deps): bump goldmark (#244)\n\nRelease recommended.\n"
-		stdout, stderr, code := runCLI(t, binary, r.dir)
+		stdout, stderr, code := runCLI(t, binary, r.Dir)
 		if code != 0 || stdout != want || stderr != "" {
 			t.Fatalf("stdout=%q stderr=%q exit=%d, want %q", stdout, stderr, code, want)
 		}
 		for _, args := range [][]string{{"--unknown"}, {"HEAD", "HEAD"}, {"--output=/tmp/circe"}, {"missing..HEAD"}, {""}} {
-			stdout, stderr, code := runCLI(t, binary, r.dir, args...)
+			stdout, stderr, code := runCLI(t, binary, r.Dir, args...)
 			if code != 1 || stdout != "" || !strings.HasPrefix(stderr, "circe:") {
 				t.Fatalf("args %q: stdout=%q stderr=%q exit=%d", args, stdout, stderr, code)
 			}
