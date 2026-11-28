@@ -9,14 +9,17 @@ when at least one production dependency update is found.
 circe does not choose version numbers, create releases, or call external APIs.
 It works alongside tagpr or any other release process that uses Git tags.
 
+## Supported environment
+
+Support is currently limited to GitHub Actions Ubuntu runners on Linux amd64.
+
 ## Installation
 
 ### Pre-built binaries
 
-Download an archive for your platform from
+Download the Linux amd64 archive from
 [GitHub Releases](https://github.com/rin2yh/circe/releases/latest).
-Archives are available for macOS, Linux, and Windows on amd64 and arm64.
-Extract the archive and place `circe` (`circe.exe` on Windows) on your `PATH`.
+Extract the archive and place `circe` on your `PATH`.
 Each release includes `checksums.txt` for verifying downloads.
 
 With [mise](https://mise.jdx.dev/), install the latest release globally:
@@ -124,8 +127,8 @@ final decision.
 
 Use `rin2yh/circe` to run `circe git` and expose step outputs. Checkout
 must include tags and full history. The action installs Go using `setup-go` and
-builds circe from the action's own source revision. Linux and macOS runners with
-Bash, Git, and jq are supported.
+builds circe from the action's own source revision. Ubuntu runners on Linux amd64
+with Bash, Git, and jq are supported.
 
 ```yaml
 permissions:
