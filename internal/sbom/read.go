@@ -10,7 +10,7 @@ func readBOM(path string) (map[string]bomComponent, error) {
 	if err != nil {
 		return nil, err
 	}
-	doc, err := decodeBOM(data)
+	doc, err := (parser{}).parse(data)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}

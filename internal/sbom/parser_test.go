@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-func TestDecodeBOMRejectsInvalidHeaders(t *testing.T) {
+func TestParserParseRejectsInvalidHeaders(t *testing.T) {
 	for _, tc := range []struct {
 		name, input, wantError string
 	}{
@@ -17,7 +17,7 @@ func TestDecodeBOMRejectsInvalidHeaders(t *testing.T) {
 		{"XML without a CycloneDX namespace returns an invalid BOM error", `<bom/>`, "expected a CycloneDX XML BOM"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			_, err := decodeBOM([]byte(tc.input))
+			_, err := (parser{}).parse([]byte(tc.input))
 			if err == nil || !strings.Contains(err.Error(), tc.wantError) {
 				t.Fatalf("expected error containing %q, got %v", tc.wantError, err)
 			}
@@ -25,8 +25,8 @@ func TestDecodeBOMRejectsInvalidHeaders(t *testing.T) {
 	}
 }
 
-func TestDecodeBOMUnclosedXMLPreservesSyntaxError(t *testing.T) {
-	_, err := decodeBOM([]byte(`<bom xmlns="http://cyclonedx.org/schema/bom/1.6">`))
+func TestParserParseUnclosedXMLPreservesSyntaxError(t *testing.T) {
+	_, err := (parser{}).parse([]byte(`<bom xmlns="http://cyclonedx.org/schema/bom/1.6">`))
 	var syntaxError *xml.SyntaxError
 	if !errors.As(err, &syntaxError) {
 		t.Fatalf("expected XML syntax error, got %v", err)

@@ -8,6 +8,8 @@ import (
 	"strings"
 )
 
+type parser struct{}
+
 type bomDocument struct {
 	XMLName     xml.Name       `json:"-"`
 	Format      string         `json:"bomFormat"`
@@ -15,15 +17,15 @@ type bomDocument struct {
 	Components  []bomComponent `json:"components" xml:"components>component"`
 }
 
-func decodeBOM(data []byte) (bomDocument, error) {
+func (p parser) parse(data []byte) (bomDocument, error) {
 	data = bytes.TrimSpace(data)
 	if len(data) > 0 && data[0] == '<' {
-		return decodeXMLBOM(data)
+		return p.parseXML(data)
 	}
-	return decodeJSONBOM(data)
+	return p.parseJSON(data)
 }
 
-func decodeXMLBOM(data []byte) (bomDocument, error) {
+func (parser) parseXML(data []byte) (bomDocument, error) {
 	var doc bomDocument
 	if err := xml.Unmarshal(data, &doc); err != nil {
 		return doc, fmt.Errorf("decode CycloneDX XML: %w", err)
@@ -34,7 +36,7 @@ func decodeXMLBOM(data []byte) (bomDocument, error) {
 	return doc, nil
 }
 
-func decodeJSONBOM(data []byte) (bomDocument, error) {
+func (parser) parseJSON(data []byte) (bomDocument, error) {
 	var doc bomDocument
 	if err := json.Unmarshal(data, &doc); err != nil {
 		return doc, fmt.Errorf("decode CycloneDX JSON: %w", err)
