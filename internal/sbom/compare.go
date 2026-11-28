@@ -4,12 +4,6 @@ import (
 	"sort"
 )
 
-type component struct {
-	Name    string
-	Version string
-	Type    string
-}
-
 type componentVersion struct {
 	Version string `json:"version"`
 	Type    string `json:"type"`

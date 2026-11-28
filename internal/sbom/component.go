@@ -8,6 +8,12 @@ import (
 	"github.com/rin2yh/circe/internal/cyclonedx"
 )
 
+type component struct {
+	Name    string
+	Version string
+	Type    string
+}
+
 func collectComponents(items []cyclonedx.Component, components map[string]component) error {
 	for _, item := range items {
 		key := deriveComponentIdentity(item)
