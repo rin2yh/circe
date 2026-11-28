@@ -2,6 +2,7 @@ package sbom
 
 import (
 	"fmt"
+	"net/url"
 	"strings"
 )
 
@@ -51,17 +52,28 @@ func validateComponent(component bomComponent) error {
 
 func deriveComponentIdentity(component bomComponent) string {
 	if component.PURL == "" {
-		return component.Type + ":" + component.Group + "/" + component.Name
+		// Quote each field so delimiters in group and name cannot merge identities.
+		return fmt.Sprintf("[%q,%q,%q]", component.Type, component.Group, component.Name)
 	}
-	// Ignore the version so dependency updates match the same identity.
-	purl, suffix := component.PURL, ""
+	identity, _ := splitPURLVersion(component.PURL)
+	return identity
+}
+
+func splitPURLVersion(value string) (string, string) {
+	purl, suffix := value, ""
 	if index := strings.IndexAny(purl, "?#"); index >= 0 {
 		purl, suffix = purl[:index], purl[index:]
 	}
+	version := ""
+	// Ignore the version in the identity so dependency updates match.
 	if at := strings.LastIndex(purl, "@"); at > strings.LastIndex(purl, "/") {
+		version = purl[at+1:]
 		purl = purl[:at]
+		if decoded, err := url.PathUnescape(version); err == nil {
+			version = decoded
+		}
 	}
-	return purl + suffix
+	return purl + suffix, version
 }
 
 func classifyComponentVersion(c bomComponent) *bomComponentVersion {
@@ -69,5 +81,9 @@ func classifyComponentVersion(c bomComponent) *bomComponentVersion {
 	if c.Scope == "excluded" {
 		kind = "deps-dev"
 	}
-	return &bomComponentVersion{Version: c.Version, Type: kind}
+	version := c.Version
+	if version == "" {
+		_, version = splitPURLVersion(c.PURL)
+	}
+	return &bomComponentVersion{Version: version, Type: kind}
 }

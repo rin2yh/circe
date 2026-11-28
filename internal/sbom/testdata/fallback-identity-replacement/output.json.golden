@@ -1,0 +1,23 @@
+{
+  "recommended": true,
+  "changes": [
+    {
+      "name": "a/b/c",
+      "type": "deps",
+      "before": null,
+      "after": {
+        "version": "1",
+        "type": "deps"
+      }
+    },
+    {
+      "name": "a/b/c",
+      "type": "deps",
+      "before": {
+        "version": "1",
+        "type": "deps"
+      },
+      "after": null
+    }
+  ]
+}

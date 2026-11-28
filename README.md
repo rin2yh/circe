@@ -112,6 +112,9 @@ metadata are ignored. Duplicate identities (including multiple versions of the
 same identity) are rejected rather than silently merged. Use consistent component
 identities and dependency coverage in both inputs.
 
+The component's `version` field takes precedence. When it is omitted or empty,
+circe uses the version from its PURL, decoding percent-encoded characters.
+
 Following [CycloneDX component scope](https://cyclonedx.org/docs/1.6/json/#components_items_scope),
 `excluded` maps to `deps-dev`; `required`, `optional`, and an omitted scope map to
 `deps`. Unknown scopes are errors. circe does not infer development dependencies

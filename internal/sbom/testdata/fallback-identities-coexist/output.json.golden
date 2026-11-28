@@ -1,0 +1,17 @@
+{
+  "recommended": true,
+  "changes": [
+    {
+      "name": "a/b/c",
+      "type": "deps",
+      "before": {
+        "version": "1",
+        "type": "deps"
+      },
+      "after": {
+        "version": "2",
+        "type": "deps"
+      }
+    }
+  ]
+}
