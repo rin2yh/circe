@@ -1,12 +1,11 @@
 [tools]
-"aqua:ast-grep/ast-grep" = "0.51.3"
 "aqua:golangci/golangci-lint" = "2.15.0"
 "aqua:goreleaser/goreleaser" = "2.20.2"
 "aqua:rhysd/actionlint" = "1.7.12"
 
 [tasks.lint]
-description = "Run Go linters and comment checks"
-run = ["golangci-lint run ./...", "ast-grep scan --error=no-suppress-all"]
+description = "Run golangci-lint"
+run = "golangci-lint run ./..."
 
 [tasks.build]
 description = "Build circe"

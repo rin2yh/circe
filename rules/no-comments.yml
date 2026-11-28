@@ -1,9 +1,0 @@
-id: no-comments
-language: Go
-severity: error
-message: Comments require ast-grep-ignore with a reason.
-rule:
-  all:
-    - kind: comment
-    - not:
-        regex: "^// ast-grep-ignore: no-comments -- \\S[^\\r\\n]*$"

@@ -4,7 +4,7 @@
 
 Requires Go 1.27.3 or later, Git 2.31 or later, and mise on `PATH`.
 
-Install the pinned development tools (golangci-lint, ast-grep, actionlint, and GoReleaser)
+Install the pinned development tools (golangci-lint, actionlint, and GoReleaser)
 with mise:
 
 ```sh
@@ -23,15 +23,17 @@ mise run release-check
 
 Run `mise run ci` for all checks, or `mise run fmt` to format Go code.
 
-`mise run lint` also rejects Go comments with ast-grep. When a comment is
-necessary, put a suppression directly above it and explain the exception:
+`mise run lint` also rejects Go comments with gocritic/ruleguard. When a comment is
+necessary, add a suppression to its comment group and explain the exception:
 
 ```go
-// ast-grep-ignore: no-comments -- Git treats a tag named HEAD ambiguously.
 // Resolve the tag to a commit before constructing the revision range.
+//
+//nolint:gocritic // Git treats a tag named HEAD ambiguously.
 ```
 
-The suppression must name `no-comments` and include a reason after `--`.
+The suppression must name `gocritic` and include a reason after `//`;
+`nolintlint` rejects suppressions without either.
 
 Integration tests create temporary Git repositories to exercise real histories,
 tag selection, author detection, workflow exclusion, and CLI output and exits.

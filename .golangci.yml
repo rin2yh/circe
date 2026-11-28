@@ -2,6 +2,21 @@ version: "2"
 
 linters:
   default: standard
+  enable:
+    - gocritic
+    - nolintlint
+  settings:
+    gocritic:
+      disable-all: true
+      enabled-checks:
+        - ruleguard
+      settings:
+        ruleguard:
+          rules: '${config-path}/internal/gorules/comments.go'
+          failOn: all
+    nolintlint:
+      require-explanation: true
+      require-specific: true
 
 formatters:
   enable:
