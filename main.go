@@ -56,7 +56,17 @@ func run(args []string, out io.Writer) error {
 		},
 	}
 	git.Flags().BoolVar(&jsonOutput, "json", false, "Print the result as JSON")
-	root.AddCommand(git)
+	var sbomJSON bool
+	sbom := &cobra.Command{
+		Use:   "sbom before after",
+		Short: "Recommend a release by comparing two CycloneDX SBOM files",
+		Args:  cobra.ExactArgs(2),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return runSBOM(args[0], args[1], sbomJSON, cmd.OutOrStdout())
+		},
+	}
+	sbom.Flags().BoolVar(&sbomJSON, "json", false, "Print the result as JSON")
+	root.AddCommand(git, sbom)
 	return root.Execute()
 }
 
