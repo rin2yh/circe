@@ -1,0 +1,56 @@
+version: 2
+
+project_name: circe
+
+before:
+  hooks:
+    - go mod download
+
+builds:
+  - id: circe
+    main: .
+    binary: circe
+    env:
+      - CGO_ENABLED=0
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w
+      - -X github.com/rin2yh/circe/version.Version={{ .Version }}
+      - -X github.com/rin2yh/circe/version.Revision={{ .ShortCommit }}
+    goos:
+      - darwin
+      - linux
+      - windows
+    goarch:
+      - amd64
+      - arm64
+
+archives:
+  - id: circe
+    ids:
+      - circe
+    name_template: 'circe_v{{ .Version }}_{{ .Os }}_{{ .Arch }}'
+    formats:
+      - tar.gz
+    format_overrides:
+      - goos: windows
+        formats:
+          - zip
+    files:
+      - LICENSE
+      - README.md
+
+checksum:
+  name_template: checksums.txt
+
+snapshot:
+  version_template: '{{ .Version }}-next'
+
+changelog:
+  disable: true
+
+release:
+  use_existing_draft: true
+  draft: false
+  prerelease: auto

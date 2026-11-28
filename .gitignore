@@ -1,0 +1,5 @@
+/circe
+/circe.exe
+/dist/
+/coverage.out
+*.test
