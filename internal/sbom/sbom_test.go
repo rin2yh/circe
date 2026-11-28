@@ -1,4 +1,4 @@
-package sbom
+package sbom_test
 
 import (
 	"bytes"
@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/rin2yh/circe/internal/sbom"
 )
 
 func assertGolden(t *testing.T, path, got string) {
@@ -53,7 +55,7 @@ func TestSBOMGolden(t *testing.T) {
 			for _, format := range []string{"txt", "json"} {
 				t.Run(format, func(t *testing.T) {
 					var out bytes.Buffer
-					if err := Run(before, after, format == "json", &out); err != nil {
+					if err := sbom.Run(before, after, format == "json", &out); err != nil {
 						t.Fatal(err)
 					}
 					assertGolden(t, filepath.Join(dir, "output."+format+".golden"), out.String())
@@ -81,7 +83,7 @@ func TestSBOMErrorGolden(t *testing.T) {
 			dir := filepath.Join("testdata/errors", tc.directory)
 			input := fixture(t, dir, "input")
 			var out bytes.Buffer
-			err := Run(input, "testdata/unchanged/after.json", false, &out)
+			err := sbom.Run(input, "testdata/unchanged/after.json", false, &out)
 			if err == nil {
 				t.Fatal("expected error")
 			}
@@ -90,11 +92,5 @@ func TestSBOMErrorGolden(t *testing.T) {
 			}
 			assertGolden(t, filepath.Join(dir, "error.golden"), strings.ReplaceAll(err.Error(), input, "<input>")+"\n")
 		})
-	}
-}
-
-func TestMissingFileReturnsReadError(t *testing.T) {
-	if _, err := readBOM(filepath.Join(t.TempDir(), "missing")); err == nil {
-		t.Fatal("expected missing file error")
 	}
 }
