@@ -1,7 +1,7 @@
 # Agent Rules
 
-このルールに記載の内容は必ず守ること。
+Follow all rules in this file.
 
-## 基本方針
+## General Guidelines
 
-- コードのコメントには、なぜその実装を選んだか（why）、なぜ別の実装を採用しなかったか（why not）のみ記載する。処理内容や手順の説明は記載しない。
+- Code comments must explain only why an implementation was chosen or why an alternative was rejected. Do not describe what the code does or how it works.
