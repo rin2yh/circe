@@ -2,9 +2,13 @@ package sbom
 
 import (
 	"sort"
-
-	"github.com/rin2yh/circe/internal/sbom/dependency"
 )
+
+type component struct {
+	Name    string
+	Version string
+	Type    string
+}
 
 type componentVersion struct {
 	Version string `json:"version"`
@@ -36,7 +40,7 @@ func compareBOMs(beforePath, afterPath string) (result, error) {
 	return compareComponents(before, after), nil
 }
 
-func compareComponents(before, after map[string]dependency.Component) result {
+func compareComponents(before, after map[string]component) result {
 	result := result{Changes: make([]change, 0)}
 	for _, key := range collectSortedComponentKeys(before, after) {
 		change, changed := compareComponent(before[key], after[key])
@@ -51,7 +55,7 @@ func compareComponents(before, after map[string]dependency.Component) result {
 	return result
 }
 
-func collectSortedComponentKeys(before, after map[string]dependency.Component) []string {
+func collectSortedComponentKeys(before, after map[string]component) []string {
 	keys := make(map[string]bool)
 	for key := range before {
 		keys[key] = true
@@ -67,7 +71,7 @@ func collectSortedComponentKeys(before, after map[string]dependency.Component) [
 	return ordered
 }
 
-func compareComponent(before, after dependency.Component) (change, bool) {
+func compareComponent(before, after component) (change, bool) {
 	var oldVersion, newVersion *componentVersion
 	if before.Name != "" {
 		oldVersion = &componentVersion{Version: before.Version, Type: before.Type}
