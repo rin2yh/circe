@@ -25,7 +25,7 @@ func collectComponents(items []bomComponent, components map[string]bomComponent)
 		if err := validateComponent(component); err != nil {
 			return err
 		}
-		key := componentIdentity(component)
+		key := deriveComponentIdentity(component)
 		if _, exists := components[key]; exists {
 			return fmt.Errorf("duplicate component identity %q", key)
 		}
@@ -49,7 +49,7 @@ func validateComponent(component bomComponent) error {
 	}
 }
 
-func componentIdentity(component bomComponent) string {
+func deriveComponentIdentity(component bomComponent) string {
 	if component.PURL == "" {
 		return component.Type + ":" + component.Group + "/" + component.Name
 	}
@@ -64,7 +64,7 @@ func componentIdentity(component bomComponent) string {
 	return purl + suffix
 }
 
-func componentVersion(c bomComponent) *bomComponentVersion {
+func classifyComponentVersion(c bomComponent) *bomComponentVersion {
 	kind := "deps"
 	if c.Scope == "excluded" {
 		kind = "deps-dev"

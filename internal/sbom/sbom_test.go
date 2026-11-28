@@ -21,7 +21,7 @@ func assertGolden(t *testing.T, path, got string) {
 	}
 }
 
-func fixture(t *testing.T, dir, name string) string {
+func findFixture(t *testing.T, dir, name string) string {
 	t.Helper()
 	paths, err := filepath.Glob(filepath.Join(dir, name+".*"))
 	if err != nil {
@@ -51,7 +51,7 @@ func TestSBOMGolden(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := filepath.Join("testdata", tc.directory)
-			before, after := fixture(t, dir, "before"), fixture(t, dir, "after")
+			before, after := findFixture(t, dir, "before"), findFixture(t, dir, "after")
 			for _, format := range []string{"txt", "json"} {
 				t.Run(format, func(t *testing.T) {
 					var out bytes.Buffer
@@ -81,7 +81,7 @@ func TestSBOMErrorGolden(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := filepath.Join("testdata/errors", tc.directory)
-			input := fixture(t, dir, "input")
+			input := findFixture(t, dir, "input")
 			var out bytes.Buffer
 			err := sbom.Run(input, "testdata/unchanged/after.json", false, &out)
 			if err == nil {

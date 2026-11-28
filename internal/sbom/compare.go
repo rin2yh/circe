@@ -31,7 +31,7 @@ func compareBOMs(beforePath, afterPath string) (result, error) {
 
 func compareComponents(before, after map[string]bomComponent) result {
 	result := result{Changes: make([]change, 0)}
-	for _, key := range sortedComponentKeys(before, after) {
+	for _, key := range collectSortedComponentKeys(before, after) {
 		change, changed := compareComponent(before[key], after[key])
 		if !changed {
 			continue
@@ -44,7 +44,7 @@ func compareComponents(before, after map[string]bomComponent) result {
 	return result
 }
 
-func sortedComponentKeys(before, after map[string]bomComponent) []string {
+func collectSortedComponentKeys(before, after map[string]bomComponent) []string {
 	keys := make(map[string]bool)
 	for key := range before {
 		keys[key] = true
@@ -63,10 +63,10 @@ func sortedComponentKeys(before, after map[string]bomComponent) []string {
 func compareComponent(before, after bomComponent) (change, bool) {
 	var oldVersion, newVersion *bomComponentVersion
 	if before.Name != "" {
-		oldVersion = componentVersion(before)
+		oldVersion = classifyComponentVersion(before)
 	}
 	if after.Name != "" {
-		newVersion = componentVersion(after)
+		newVersion = classifyComponentVersion(after)
 	}
 	if oldVersion != nil && newVersion != nil && *oldVersion == *newVersion {
 		return change{}, false
