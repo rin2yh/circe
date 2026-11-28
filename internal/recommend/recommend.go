@@ -44,7 +44,6 @@ func (r repository) git(args ...string) ([]byte, error) {
 	return output, nil
 }
 
-// Recommend inspects dependency updates in dir. An empty dir uses the current directory.
 func Recommend(dir, revision string) (Result, error) {
 	r := repository{dir: dir}
 	result := Result{Changes: make([]Change, 0)}
