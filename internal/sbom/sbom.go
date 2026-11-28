@@ -1,4 +1,4 @@
-package main
+package sbom
 
 import (
 	"bytes"
@@ -21,7 +21,7 @@ type bomComponent struct {
 	Components []bomComponent `json:"components" xml:"components>component"`
 }
 
-type sbomChange struct {
+type change struct {
 	Name   string               `json:"name"`
 	Type   string               `json:"type"`
 	Before *bomComponentVersion `json:"before"`
@@ -33,9 +33,9 @@ type bomComponentVersion struct {
 	Type    string `json:"type"`
 }
 
-type sbomResult struct {
-	Recommended bool         `json:"recommended"`
-	Changes     []sbomChange `json:"changes"`
+type result struct {
+	Recommended bool     `json:"recommended"`
+	Changes     []change `json:"changes"`
 }
 
 type bomDocument struct {
@@ -143,8 +143,8 @@ func componentVersion(c bomComponent) *bomComponentVersion {
 	return &bomComponentVersion{Version: c.Version, Type: kind}
 }
 
-func compareBOMs(beforePath, afterPath string) (sbomResult, error) {
-	result := sbomResult{Changes: make([]sbomChange, 0)}
+func compareBOMs(beforePath, afterPath string) (result, error) {
+	result := result{Changes: make([]change, 0)}
 	before, err := readBOM(beforePath)
 	if err != nil {
 		return result, err
@@ -156,8 +156,8 @@ func compareBOMs(beforePath, afterPath string) (sbomResult, error) {
 	return compareComponents(before, after), nil
 }
 
-func compareComponents(before, after map[string]bomComponent) sbomResult {
-	result := sbomResult{Changes: make([]sbomChange, 0)}
+func compareComponents(before, after map[string]bomComponent) result {
+	result := result{Changes: make([]change, 0)}
 	for _, key := range sortedComponentKeys(before, after) {
 		change, changed := compareComponent(before[key], after[key])
 		if !changed {
@@ -187,7 +187,7 @@ func sortedComponentKeys(before, after map[string]bomComponent) []string {
 	return ordered
 }
 
-func compareComponent(before, after bomComponent) (sbomChange, bool) {
+func compareComponent(before, after bomComponent) (change, bool) {
 	var oldVersion, newVersion *bomComponentVersion
 	if before.Name != "" {
 		oldVersion = componentVersion(before)
@@ -196,7 +196,7 @@ func compareComponent(before, after bomComponent) (sbomChange, bool) {
 		newVersion = componentVersion(after)
 	}
 	if oldVersion != nil && newVersion != nil && *oldVersion == *newVersion {
-		return sbomChange{}, false
+		return change{}, false
 	}
 	component := after
 	if component.Name == "" {
@@ -210,10 +210,10 @@ func compareComponent(before, after bomComponent) (sbomChange, bool) {
 	if (oldVersion != nil && oldVersion.Type == "deps") || (newVersion != nil && newVersion.Type == "deps") {
 		kind = "deps"
 	}
-	return sbomChange{Name: name, Type: kind, Before: oldVersion, After: newVersion}, true
+	return change{Name: name, Type: kind, Before: oldVersion, After: newVersion}, true
 }
 
-func runSBOM(before, after string, jsonOutput bool, out io.Writer) error {
+func Run(before, after string, jsonOutput bool, out io.Writer) error {
 	result, err := compareBOMs(before, after)
 	if err != nil {
 		return err
@@ -223,10 +223,10 @@ func runSBOM(before, after string, jsonOutput bool, out io.Writer) error {
 		encoder.SetIndent("", "  ")
 		return encoder.Encode(result)
 	}
-	return writeSBOMText(out, result)
+	return writeText(out, result)
 }
 
-func writeSBOMText(out io.Writer, result sbomResult) error {
+func writeText(out io.Writer, result result) error {
 	for _, c := range result.Changes {
 		if _, err := fmt.Fprintf(out, "%s  %s  %s -> %s\n", c.Type, c.Name, formatComponentVersion(c.Before), formatComponentVersion(c.After)); err != nil {
 			return err
