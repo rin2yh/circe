@@ -1,5 +1,9 @@
 # Changelog
 
+## [v0.1.2](https://github.com/rin2yh/circe/compare/v0.1.1...v0.1.2) - 2026-12-23
+
+- fix: UTF-8 BOM付きのCycloneDX SBOMを読み込めるようにする by @rin2yh in https://github.com/rin2yh/circe/pull/11
+
 ## [v0.1.1](https://github.com/rin2yh/circe/compare/v0.1.0...v0.1.1) - 2026-11-28
 
 - Add recommendation and setup GitHub Actions by @rin2yh in https://github.com/rin2yh/circe/pull/3
