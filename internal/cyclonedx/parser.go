@@ -8,8 +8,10 @@ import (
 	"strings"
 )
 
+var utf8ByteOrderMark = []byte("\xef\xbb\xbf")
+
 func (p Parser) parseDocument(data []byte) (Document, error) {
-	data = bytes.TrimSpace(data)
+	data = bytes.TrimSpace(bytes.TrimPrefix(data, utf8ByteOrderMark))
 	if len(data) > 0 && data[0] == '<' {
 		return p.parseXML(data)
 	}
